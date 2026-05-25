@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班分け＆座席配置メーカー</title>
+<meta name="description" content="学校の先生向け：班分けと座席配置をスマートに作れるWebアプリ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* ===== Reset & Base ===== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root, [data-theme="dark"] {
+  --bg-primary: #0a0e1a;
+  --bg-secondary: #111827;
+  --bg-card: rgba(30, 41, 72, 0.6);
+  --bg-glass: rgba(255,255,255,0.04);
+  --bg-elev: rgba(0,0,0,0.25);
+  --bg-elev-2: rgba(0,0,0,0.4);
+  --border-glass: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.16);
+  --text-primary: #f0f4ff;
+  --text-secondary: #94a3c8;
+  --text-muted: #5a6a8a;
+  --accent-1: #6366f1;
+  --accent-2: #8b5cf6;
+  --accent-3: #a78bfa;
+  --accent-glow: rgba(99,102,241,0.25);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --info: #38bdf8;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.3);
+  --shadow-soft: 0 4px 16px rgba(0,0,0,0.2);
+  --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+  --g1: #6366f1; --g2: #8b5cf6; --g3: #ec4899; --g4: #f59e0b;
+  --g5: #10b981; --g6: #06b6d4; --g7: #f43f5e; --g8: #84cc16;
+  --g9: #e879f9; --g10: #fb923c;
+}
+
+[data-theme="light"] {
+  --bg-primary: #f3f5fb;
+  --bg-secondary: #ffffff;
+  --bg-card: rgba(255,255,255,0.88);
+  --bg-glass: rgba(99,102,241,0.05);
+  --bg-elev: rgba(15,23,42,0.04);
+  --bg-elev-2: rgba(15,23,42,0.08);
+  --border-glass: rgba(15,23,42,0.08);
+  --border-strong: rgba(15,23,42,0.18);
+  --text-primary: #111827;
+  --text-secondary: #475569;
+  --text-muted: #8a92a8;
+  --accent-glow: rgba(99,102,241,0.18);
+  --shadow: 0 8px 32px rgba(99,102,241,0.10);
+  --shadow-soft: 0 2px 12px rgba(15,23,42,0.06);
+}
+
+html { color-scheme: dark; }
+[data-theme="light"] html { color-scheme: light; }
+
+body {
+  font-family: 'Inter', 'Noto Sans JP', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 600px 400px at 20% 10%, rgba(99,102,241,0.12), transparent),
+    radial-gradient(ellipse 500px 350px at 80% 80%, rgba(139,92,246,0.10), transparent),
+    radial-gradient(ellipse 400px 300px at 50% 50%, rgba(168,85,247,0.05), transparent);
+  pointer-events: none; z-index: 0;
+}
+[data-theme="light"] body::before {
+  background:
+    radial-gradient(ellipse 700px 500px at 15% 5%, rgba(99,102,241,0.10), transparent),
+    radial-gradient(ellipse 600px 400px at 85% 85%, rgba(236,72,153,0.06), transparent);
+}
+
+/* ===== Layout ===== */
+.app-container {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto; padding: 16px 20px 80px;
+}
+
+/* ===== Top Bar ===== */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin-bottom: 18px;
+  animation: fadeInDown 0.5s ease-out;
+}
+.brand h1 {
+  font-size: 1.6rem; font-weight: 800;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-3), #c4b5fd);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+.brand p { color: var(--text-secondary); font-size: 0.82rem; margin-top: 2px; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: var(--bg-glass); border: 1px solid var(--border-glass);
+  color: var(--text-secondary); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.05rem; transition: var(--transition);
+  position: relative;
+}
+.icon-btn:hover:not(:disabled) {
+  background: rgba(99,102,241,0.12); color: var(--text-primary);
+  border-color: rgba(99,102,241,0.3); transform: translateY(-1px);
+}
+.icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.icon-btn .tip {
+  position: absolute; bottom: -32px; left: 50%; transform: translateX(-50%);
+  font-size: 0.72rem; background: var(--bg-elev-2); color: var(--text-primary);
+  padding: 4px 10px; border-radius: 6px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  border: 1px solid var(--border-glass);
+}
+.icon-btn:hover .tip { opacity: 1; }
+
+/* ===== Class Switcher ===== */
+.class-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 18px; padding: 8px;
+  background: var(--bg-card); border: 1px solid var(--border-glass);
+  border-radius: 14px; backdrop-filter: blur(20px);
+  overflow-x: auto;
+  animation: fadeInDown 0.5s ease-out 0.05s both;
+}
+.class-bar::-webkit-scrollbar { height: 4px; }
+.class-bar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+.class-tab {
+  flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  background: transparent; border: 1px solid transparent;
+  color: var(--text-secondary); font-size: 0.85rem; font-weight: 600;
+  font-family: inherit; transition: var(--transition);
+  white-space: nowrap;
+}
+.class-tab:hover { background: var(--bg-glass); color: var(--text-primary); }
+.class-tab.active {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #fff; border-color: transparent;
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+.class-tab .count {
+  font-size: 0.72rem; opacity: 0.75; font-weight: 500;
+  padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,0.18);
+}
+.class-tab.active .count { background: rgba(255,255,255,0.25); }
+.btn-add-class {
+  flex-shrink: 0;
+  padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  background: transparent; border: 1px dashed var(--border-strong);
+  color: var(--text-secondary); font-size: 0.82rem; font-weight: 600;
+  font-family: inherit; transition: var(--transition); white-space: nowrap;
+}
+.btn-add-class:hover {
+  background: var(--bg-glass); color: var(--text-primary);
+  border-color: var(--accent-1); border-style: solid;
+}
+
+/* ===== Main Tabs ===== */
+.tabs {
+  display: flex; justify-content: center; gap: 6px; margin-bottom: 24px;
+  animation: fadeInDown 0.5s ease-out 0.1s both;
+}
+.tab-btn {
+  padding: 11px 26px; border: none; border-radius: 50px; cursor: pointer;
+  font-family: inherit; font-size: 0.93rem; font-weight: 600;
+  background: var(--bg-glass); color: var(--text-secondary);
+  border: 1px solid var(--border-glass);
+  transition: var(--transition);
+}
+.tab-btn:hover { background: rgba(99,102,241,0.12); color: var(--text-primary); }
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #fff; border-color: transparent;
+  box-shadow: 0 4px 18px var(--accent-glow);
+}
+
+/* ===== Panels ===== */
+.panel { display: none; animation: fadeIn 0.35s ease-out; }
+.panel.active { display: block; }
+
+/* ===== Glass Card ===== */
+.glass-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius);
+  padding: 24px;
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+.glass-card h2 {
+  font-size: 1.1rem; font-weight: 700; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.glass-card h2 .icon {
+  width: 30px; height: 30px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  font-size: 0.95rem;
+}
+.section-divider {
+  height: 1px; background: var(--border-glass);
+  margin: 20px 0; border: 0;
+}
+.subhead {
+  font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ===== Form Elements ===== */
+label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+textarea, input[type="number"], input[type="text"], select {
+  width: 100%; padding: 11px 14px; border-radius: var(--radius-sm);
+  background: var(--bg-elev); border: 1px solid var(--border-glass);
+  color: var(--text-primary); font-family: inherit; font-size: 0.9rem;
+  transition: var(--transition); outline: none;
+}
+textarea:focus, input:focus, select:focus {
+  border-color: var(--accent-1); box-shadow: 0 0 0 3px var(--accent-glow);
+}
+textarea { resize: vertical; min-height: 140px; line-height: 1.7; }
+.form-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.form-group { flex: 1; min-width: 160px; margin-bottom: 14px; }
+.form-group.compact { margin-bottom: 0; }
+
+/* ===== Segmented Control ===== */
+.segmented {
+  display: inline-flex; background: var(--bg-elev);
+  border: 1px solid var(--border-glass); border-radius: 12px;
+  padding: 3px; gap: 2px;
+}
+.segmented button {
+  border: none; background: transparent; color: var(--text-secondary);
+  font-family: inherit; font-size: 0.85rem; font-weight: 600;
+  padding: 8px 16px; border-radius: 9px; cursor: pointer;
+  transition: var(--transition);
+}
+.segmented button:hover { color: var(--text-primary); }
+.segmented button.active {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #fff; box-shadow: 0 2px 8px var(--accent-glow);
+}
+
+/* ===== Toggle Switch ===== */
+.toggle-row {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  background: var(--bg-elev); border: 1px solid var(--border-glass);
+  transition: var(--transition); user-select: none;
+  font-size: 0.85rem; font-weight: 600; color: var(--text-primary);
+}
+.toggle-row:hover { border-color: var(--border-strong); }
+.toggle-row input { display: none; }
+.toggle-switch {
+  position: relative; width: 36px; height: 20px;
+  background: var(--bg-elev-2); border-radius: 999px; transition: var(--transition);
+  flex-shrink: 0;
+}
+.toggle-switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: var(--transition);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle-row input:checked + .toggle-switch {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+}
+.toggle-row input:checked + .toggle-switch::after { transform: translateX(16px); }
+
+/* ===== Buttons ===== */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 22px; border: none; border-radius: 50px; cursor: pointer;
+  font-family: inherit; font-size: 0.88rem; font-weight: 600;
+  transition: var(--transition); position: relative; white-space: nowrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #fff; box-shadow: 0 4px 18px var(--accent-glow);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 24px var(--accent-glow); }
+.btn-primary:active { transform: translateY(0); }
+.btn-secondary {
+  background: var(--bg-glass); color: var(--text-primary);
+  border: 1px solid var(--border-glass);
+}
+.btn-secondary:hover { background: var(--bg-elev); border-color: var(--border-strong); }
+.btn-success {
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #fff; box-shadow: 0 4px 14px rgba(16,185,129,0.25);
+}
+.btn-success:hover { transform: translateY(-2px); }
+.btn-ghost {
+  background: transparent; color: var(--text-secondary);
+  border: 1px solid var(--border-glass);
+}
+.btn-ghost:hover { color: var(--text-primary); background: var(--bg-glass); }
+.btn-danger-ghost {
+  background: transparent; color: var(--danger);
+  border: 1px solid rgba(248,113,113,0.3);
+}
+.btn-danger-ghost:hover { background: rgba(248,113,113,0.12); }
+.btn-sm { padding: 7px 14px; font-size: 0.8rem; }
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+/* ===== Pair Lists ===== */
+.pair-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.pair-item {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-elev); border-radius: var(--radius-sm); padding: 8px 12px;
+  animation: fadeIn 0.25s ease-out;
+  border: 1px solid var(--border-glass);
+}
+.pair-item.must { border-color: rgba(52,211,153,0.25); background: rgba(52,211,153,0.06); }
+.pair-item.excl { border-color: rgba(248,113,113,0.25); background: rgba(248,113,113,0.06); }
+.pair-item span { font-size: 0.86rem; color: var(--text-primary); }
+.pair-item .remove-pair {
+  margin-left: auto; background: none; border: none; cursor: pointer;
+  color: var(--text-muted); font-size: 1rem; padding: 2px 6px; border-radius: 6px;
+  transition: var(--transition);
+}
+.pair-item .remove-pair:hover { background: rgba(248,113,113,0.15); color: var(--danger); }
+.pair-add-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.pair-add-row select { flex: 1; min-width: 120px; }
+.pair-add-row > span { align-self: center; color: var(--text-muted); font-weight: 700; }
+.pair-add-row .btn { flex-shrink: 0; padding: 9px 14px; font-size: 0.82rem; }
+
+/* ===== Roster List ===== */
+.roster-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; margin: 10px 0;
+}
+.roster-meta-text { font-size: 0.85rem; color: var(--text-muted); }
+.roster-meta-text strong { color: var(--text-primary); font-weight: 700; }
+.roster-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px; max-height: 460px; overflow-y: auto;
+  padding: 2px;
+}
+.roster-list::-webkit-scrollbar { width: 6px; }
+.roster-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+.roster-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: 9px;
+  background: var(--bg-elev); border: 1px solid var(--border-glass);
+  transition: var(--transition); animation: fadeIn 0.2s ease-out;
+}
+.roster-item:hover { border-color: var(--border-strong); }
+.roster-item.absent { opacity: 0.45; }
+.roster-item.absent .roster-name { text-decoration: line-through; }
+.roster-num {
+  font-size: 0.7rem; font-weight: 700; color: var(--text-muted);
+  width: 22px; text-align: center; flex-shrink: 0;
+}
+.roster-name {
+  flex: 1; min-width: 0; font-size: 0.88rem;
+  background: transparent; border: 1px solid transparent;
+  padding: 4px 6px; border-radius: 5px; color: var(--text-primary);
+  font-family: inherit; outline: none; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.roster-name:focus, .roster-name:hover {
+  border-color: var(--border-glass); background: var(--bg-elev-2);
+}
+.roster-action {
+  background: none; border: none; cursor: pointer;
+  width: 24px; height: 24px; border-radius: 6px;
+  color: var(--text-muted); font-size: 0.85rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: var(--transition); flex-shrink: 0;
+}
+.roster-action:hover { background: var(--bg-elev-2); color: var(--text-primary); }
+.roster-action.absent-active { color: var(--warning); }
+.roster-action.del:hover { background: rgba(248,113,113,0.15); color: var(--danger); }
+.empty-state {
+  text-align: center; padding: 40px 20px; color: var(--text-muted);
+}
+.empty-state .icon-big { font-size: 2.4rem; margin-bottom: 8px; opacity: 0.7; }
+.empty-state p { font-size: 0.88rem; margin: 4px 0; }
+
+/* ===== Group Results ===== */
+.groups-toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 14px; font-size: 0.85rem; color: var(--text-secondary);
+}
+.groups-toolbar .badge {
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--bg-elev); border: 1px solid var(--border-glass);
+  font-weight: 600;
+}
+.groups-container {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+.group-card {
+  background: var(--bg-card); border: 1px solid var(--border-glass);
+  border-radius: var(--radius); padding: 18px;
+  position: relative; overflow: hidden;
+  animation: scaleIn 0.35s ease-out both;
+  transition: transform var(--transition);
+}
+.group-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--group-color, var(--accent-1)), transparent);
+}
+.group-card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.group-card h3 {
+  font-size: 0.95rem; font-weight: 700;
+  color: var(--group-color, var(--accent-1));
+  display: flex; align-items: center; gap: 6px;
+}
+.group-card h3 .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--group-color, var(--accent-1));
+  box-shadow: 0 0 8px var(--group-color, var(--accent-1));
+}
+.group-card .reroll {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-muted); padding: 4px 6px; border-radius: 6px;
+  font-size: 0.85rem; transition: var(--transition);
+}
+.group-card .reroll:hover { background: var(--bg-elev); color: var(--text-primary); }
+.group-card .member {
+  padding: 7px 12px; margin-bottom: 5px; border-radius: 8px;
+  background: var(--bg-elev); font-size: 0.88rem;
+  display: flex; align-items: center; gap: 8px;
+  transition: var(--transition);
+}
+.group-card .member:hover { background: var(--bg-elev-2); }
+.member-num {
+  font-size: 0.72rem; font-weight: 700; color: var(--text-muted);
+  width: 20px; text-align: center; flex-shrink: 0;
+}
+.member-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== Seating Grid ===== */
+.seating-area { overflow-x: auto; padding: 16px 0; }
+.seating-area::-webkit-scrollbar { height: 6px; }
+.seating-area::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+.desk-wrapper { text-align: center; margin-bottom: 18px; }
+.teacher-desk {
+  padding: 12px 38px; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.1));
+  border: 1px solid rgba(99,102,241,0.25);
+  display: inline-block; font-weight: 700; font-size: 0.85rem; color: var(--accent-3);
+  letter-spacing: 2px;
+}
+.seat-grid-wrap {
+  display: flex; justify-content: center;
+}
+.seat-grid {
+  display: inline-grid; gap: 8px;
+}
+.seat-grid.layout-island {
+  display: inline-flex; flex-wrap: wrap; gap: 22px; max-width: 100%;
+  justify-content: center;
+}
+.island {
+  display: grid; grid-template-columns: repeat(2, 96px);
+  gap: 4px; padding: 8px;
+  background: var(--bg-elev); border: 1px solid var(--border-glass);
+  border-radius: 12px;
+}
+.island-label {
+  grid-column: 1 / -1; font-size: 0.7rem; font-weight: 700;
+  color: var(--text-muted); text-align: center; padding: 2px 0;
+}
+
+.u-shape { display: flex; flex-direction: column; align-items: center; gap: 30px; }
+.u-top { display: grid; gap: 8px; }
+.u-middle { display: flex; gap: 80px; align-items: flex-start; }
+.u-side { display: grid; gap: 8px; }
+
+.seat-cell {
+  width: 96px; height: 54px;
+  background: var(--bg-card); border: 1px solid var(--border-glass);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.82rem; font-weight: 600; cursor: grab;
+  transition: border-color var(--transition), background-color var(--transition), transform 0.15s;
+  user-select: none; position: relative;
+  text-align: center; padding: 4px 6px;
+  overflow: hidden;
+}
+.seat-cell .seat-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%;
+}
+.seat-cell:hover { border-color: var(--accent-1); background: rgba(99,102,241,0.08); }
+.seat-cell.dragging { opacity: 0.4; transform: scale(0.95); }
+.seat-cell.drag-over {
+  border-color: var(--accent-3); background: rgba(139,92,246,0.18);
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.2);
+}
+.seat-cell.empty {
+  background: var(--bg-elev); border-style: dashed; color: var(--text-muted);
+  font-size: 0.72rem; font-weight: 500;
+}
+.seat-cell.locked {
+  box-shadow: inset 0 0 0 2px var(--warning);
+}
+.seat-cell.locked::after {
+  content: '🔒'; position: absolute; top: 2px; right: 4px;
+  font-size: 0.6rem; opacity: 0.8;
+}
+.seat-cell[data-group] {
+  border-left: 4px solid var(--seat-color, var(--accent-1));
+}
+.seat-cell .group-tag {
+  position: absolute; bottom: 2px; right: 4px;
+  font-size: 0.6rem; font-weight: 700;
+  color: var(--seat-color, var(--accent-1)); opacity: 0.85;
+}
+.seat-spacer { width: 30px; }
+
+.seat-toolbar {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  margin-bottom: 14px; font-size: 0.85rem; color: var(--text-secondary);
+}
+.hint-row {
+  font-size: 0.78rem; color: var(--text-muted); margin-top: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* ===== Modal ===== */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+  z-index: 500; padding: 20px;
+  animation: fadeIn 0.2s ease-out;
+}
+.modal-backdrop.show { display: flex; }
+.modal {
+  background: var(--bg-secondary); border: 1px solid var(--border-glass);
+  border-radius: var(--radius); padding: 24px; max-width: 420px; width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  animation: scaleIn 0.25s ease-out;
+}
+.modal h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; }
+.modal p { color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 16px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* ===== Print Styles ===== */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: #fff !important; color: #1a1a1a !important; }
+  body::before { display: none; }
+  .no-print { display: none !important; }
+  .glass-card { background: #fff !important; border: 1px solid #ddd !important; box-shadow: none !important; backdrop-filter: none !important; padding: 0 !important; margin-bottom: 12px !important; }
+  .group-card { background: #fff !important; border: 1px solid #ccc !important; break-inside: avoid; box-shadow: none !important; }
+  .group-card::before { background: var(--group-color, #6366f1) !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .group-card h3 { color: #222 !important; }
+  .group-card h3 .dot { background: var(--group-color, #6366f1) !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .group-card .member { background: #f5f5f5 !important; color: #333 !important; }
+  .seat-cell { background: #fff !important; border: 1px solid #999 !important; color: #333 !important; }
+  .seat-cell[data-group] { border-left: 4px solid var(--seat-color, #6366f1) !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .seat-cell .group-tag { color: var(--seat-color, #6366f1) !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .seat-cell.empty { background: #f0f0f0 !important; }
+  .island { background: #fafafa !important; border: 1px solid #ddd !important; }
+  .teacher-desk { background: #e8e8e8 !important; border: 1px solid #999 !important; color: #333 !important; }
+  .brand h1 { -webkit-text-fill-color: #222 !important; background: none !important; color: #222 !important; }
+  .print-title { display: block !important; text-align: center; font-size: 1.2rem; font-weight: 700; margin-bottom: 14px; color: #222; }
+}
+.print-title { display: none; }
+
+/* ===== Animations ===== */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeInDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px) rotate(-1deg); }
+  40% { transform: translateX(5px) rotate(1deg); }
+  60% { transform: translateX(-3px) rotate(-0.5deg); }
+  80% { transform: translateX(3px) rotate(0.5deg); }
+}
+.shuffle-anim { animation: shake 0.45s ease-in-out; }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+  padding: 13px 24px; border-radius: 50px;
+  background: var(--bg-secondary); border: 1px solid var(--border-strong);
+  backdrop-filter: blur(16px); color: var(--text-primary);
+  font-size: 0.88rem; font-weight: 600; z-index: 1000;
+  opacity: 0; transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+  pointer-events: none;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.3);
+  max-width: 90vw;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== Responsive ===== */
+@media (max-width: 720px) {
+  .app-container { padding: 12px 14px 60px; }
+  .brand h1 { font-size: 1.3rem; }
+  .brand p { display: none; }
+  .glass-card { padding: 18px 14px; }
+  .tab-btn { padding: 9px 16px; font-size: 0.82rem; }
+  .groups-container { grid-template-columns: 1fr 1fr; }
+  .seat-cell { width: 72px; height: 44px; font-size: 0.72rem; }
+  .island { grid-template-columns: repeat(2, 72px); }
+  .roster-list { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 460px) {
+  .groups-container { grid-template-columns: 1fr; }
+  .roster-list { grid-template-columns: 1fr; }
+  .topbar-actions .icon-btn { width: 36px; height: 36px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Top Bar -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <h1>班分け＆座席配置メーカー</h1>
+      <p>グループワークの準備をスマートに</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-undo" disabled aria-label="元に戻す">
+        ↶<span class="tip">元に戻す</span>
+      </button>
+      <button class="icon-btn" id="btn-redo" disabled aria-label="やり直す">
+        ↷<span class="tip">やり直す</span>
+      </button>
+      <button class="icon-btn" id="btn-theme" aria-label="テーマ切替">
+        🌙<span class="tip">テーマ切替</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Class Switcher -->
+  <div class="class-bar no-print" id="class-bar"></div>
+
+  <!-- Main Tabs -->
+  <nav class="tabs no-print" id="tabs">
+    <button class="tab-btn active" data-tab="roster">📋 名簿</button>
+    <button class="tab-btn" data-tab="groups">👥 班分け</button>
+    <button class="tab-btn" data-tab="seating">🪑 座席</button>
+  </nav>
+
+  <!-- ==================== Panel: Roster ==================== -->
+  <section class="panel active" id="panel-roster">
+    <div class="glass-card no-print">
+      <h2><span class="icon">📋</span>名簿入力</h2>
+      <div class="form-group">
+        <label for="roster-input">生徒名を1行につき1人ずつ（カンマ・タブ区切りも可）</label>
+        <textarea id="roster-input" placeholder="山田太郎&#10;佐藤花子&#10;鈴木一郎&#10;…"></textarea>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="importRoster('replace')">↻ 上書きで取り込み</button>
+        <button class="btn btn-secondary" onclick="importRoster('append')">＋ 追加で取り込み</button>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h2><span class="icon">👤</span>登録済み名簿</h2>
+      <div class="roster-meta">
+        <span class="roster-meta-text">
+          合計 <strong id="roster-total">0</strong>人
+          出席 <strong id="roster-present" style="color:var(--success);">0</strong>人
+          欠席 <strong id="roster-absent" style="color:var(--warning);">0</strong>人
+        </span>
+        <div class="btn-group" style="margin:0;">
+          <button class="btn btn-ghost btn-sm" onclick="markAllPresent()">全員出席</button>
+          <button class="btn btn-danger-ghost btn-sm" onclick="confirmClearRoster()">🗑 全削除</button>
+        </div>
+      </div>
+      <div id="roster-list-wrap"></div>
+      <p class="hint-row">💡 名前をクリックして編集。出席アイコンで欠席切替。欠席者は班分け・座席から除外されます。</p>
+    </div>
+  </section>
+
+  <!-- ==================== Panel: Groups ==================== -->
+  <section class="panel" id="panel-groups">
+    <div class="glass-card no-print">
+      <h2><span class="icon">👥</span>班分け設定</h2>
+
+      <div class="form-row" style="align-items:flex-end;">
+        <div class="form-group compact">
+          <label>分け方</label>
+          <div class="segmented" id="group-mode-seg">
+            <button data-mode="size" class="active">1班の人数で</button>
+            <button data-mode="count">班の数で</button>
+          </div>
+        </div>
+        <div class="form-group compact" style="max-width:160px;">
+          <label id="group-num-label">1班あたりの人数</label>
+          <input type="number" id="group-num" min="2" max="40" value="4">
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <div class="subhead">🚫 混ぜたくないペア</div>
+      <div class="pair-list" id="excl-list"></div>
+      <div class="pair-add-row">
+        <select id="excl-a"><option value="">-- 選択 --</option></select>
+        <span>×</span>
+        <select id="excl-b"><option value="">-- 選択 --</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="addPair('excl')">＋ 追加</button>
+      </div>
+
+      <div class="subhead" style="margin-top:18px;">💚 必ず同じ班に</div>
+      <div class="pair-list" id="must-list"></div>
+      <div class="pair-add-row">
+        <select id="must-a"><option value="">-- 選択 --</option></select>
+        <span>＋</span>
+        <select id="must-b"><option value="">-- 選択 --</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="addPair('must')">＋ 追加</button>
+      </div>
+
+      <div class="btn-group" style="margin-top: 22px;">
+        <button class="btn btn-primary" id="btn-shuffle" onclick="shuffleGroups()">🔀 シャッフル</button>
+        <button class="btn btn-secondary" onclick="printPage()">🖨️ 印刷</button>
+        <button class="btn btn-ghost" onclick="copyGroupsToClipboard()">📋 コピー</button>
+      </div>
+    </div>
+
+    <div id="group-results">
+      <div class="print-title" id="print-title-group"></div>
+      <div class="groups-toolbar no-print" id="groups-toolbar" style="display:none;"></div>
+      <div class="groups-container" id="groups-container"></div>
+    </div>
+  </section>
+
+  <!-- ==================== Panel: Seating ==================== -->
+  <section class="panel" id="panel-seating">
+    <div class="glass-card no-print">
+      <h2><span class="icon">🪑</span>座席配置設定</h2>
+
+      <div class="form-group compact">
+        <label>レイアウト</label>
+        <div class="segmented" id="seat-layout-seg">
+          <button data-layout="grid" class="active">通常</button>
+          <button data-layout="island">島型</button>
+          <button data-layout="u-shape">コの字</button>
+          <button data-layout="pair">ペア</button>
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-top:14px;" id="seat-params"></div>
+
+      <div class="btn-group">
+        <label class="toggle-row">
+          <input type="checkbox" id="seat-color-toggle">
+          <span class="toggle-switch"></span>
+          班の色を席に表示
+        </label>
+      </div>
+
+      <div class="btn-group" style="margin-top: 18px;">
+        <button class="btn btn-primary" onclick="generateSeating()">🪑 座席を生成</button>
+        <button class="btn btn-secondary" onclick="shuffleSeating()">🔀 シャッフル</button>
+        <button class="btn btn-success" onclick="saveSeatingAsPNG()">📷 PNG保存</button>
+        <button class="btn btn-secondary" onclick="printPage()">🖨️ 印刷</button>
+        <button class="btn btn-ghost" onclick="clearLocks()">🔓 ロック全解除</button>
+      </div>
+      <p class="hint-row">💡 ドラッグで席を入替。長押し or 右クリックで席をロック（シャッフルで動かない）。</p>
+    </div>
+
+    <div id="seating-results">
+      <div class="print-title" id="print-title-seat"></div>
+      <div class="seating-area" id="seating-area">
+        <div class="desk-wrapper"><div class="teacher-desk">教　卓</div></div>
+        <div class="seat-grid-wrap"><div class="seat-grid" id="seat-grid" style="display:none;"></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal" id="modal-box">
+    <h3 id="modal-title">確認</h3>
+    <p id="modal-body"></p>
+    <div class="form-group" id="modal-input-wrap" style="display:none;">
+      <input type="text" id="modal-input">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modal-cancel">キャンセル</button>
+      <button class="btn btn-primary" id="modal-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* =================================================================
+   State & Persistence
+================================================================= */
+const STORAGE_KEY = 'hangake_app_v2';
+
+function defaultClass(name) {
+  return {
+    id: 'c' + Date.now() + Math.random().toString(36).slice(2,6),
+    name: name || 'クラス1',
+    roster: [],                        // [{name, absent}]
+    exclusionPairs: [],                // [[a,b]]
+    mustPairs: [],                     // [[a,b]]
+    groupMode: 'size', groupNum: 4,
+    currentGroups: null,               // [[name,...], ...]
+    seatLayout: 'grid',
+    seatParams: { cols: 6, rows: 6, aisle: 0, islands: 8, islandSize: 4, uTop: 6, uSide: 3, pairCols: 6, pairRows: 5 },
+    seatData: [],                      // flat array of names ('' = empty)
+    seatLocks: [],                     // array of indices that are locked
+    seatShowGroupColor: false,
+  };
+}
+
+let state = loadState() || {
+  classes: [defaultClass('クラス1')],
+  currentId: null,
+  theme: 'dark',
+};
+if (!state.currentId) state.currentId = state.classes[0].id;
+
+const undoStack = [];
+const redoStack = [];
+const MAX_HISTORY = 40;
+
+function getCurClass() {
+  return state.classes.find(c => c.id === state.currentId) || state.classes[0];
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    // Migrate / validate
+    if (!s.classes || !Array.isArray(s.classes) || s.classes.length === 0) return null;
+    s.classes.forEach(c => {
+      if (!c.seatParams) c.seatParams = { cols: 6, rows: 6, aisle: 0, islands: 8, islandSize: 4, uTop: 6, uSide: 3, pairCols: 6, pairRows: 5 };
+      if (!c.seatLocks) c.seatLocks = [];
+      if (!c.exclusionPairs) c.exclusionPairs = [];
+      if (!c.mustPairs) c.mustPairs = [];
+      if (!c.roster) c.roster = [];
+      if (typeof c.seatShowGroupColor !== 'boolean') c.seatShowGroupColor = false;
+    });
+    return s;
+  } catch(e) { return null; }
+}
+
+/* =================================================================
+   Undo / Redo (snapshots whole class state)
+================================================================= */
+function pushHistory() {
+  const snap = JSON.stringify(getCurClass());
+  undoStack.push(snap);
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
+  redoStack.length = 0;
+  updateUndoButtons();
+}
+function applySnapshot(snap) {
+  const obj = JSON.parse(snap);
+  const idx = state.classes.findIndex(c => c.id === obj.id);
+  if (idx >= 0) state.classes[idx] = obj;
+  saveState();
+  renderAll();
+}
+function doUndo() {
+  if (undoStack.length === 0) return;
+  redoStack.push(JSON.stringify(getCurClass()));
+  const snap = undoStack.pop();
+  applySnapshot(snap);
+  updateUndoButtons();
+  showToast('↶ 元に戻しました');
+}
+function doRedo() {
+  if (redoStack.length === 0) return;
+  undoStack.push(JSON.stringify(getCurClass()));
+  const snap = redoStack.pop();
+  applySnapshot(snap);
+  updateUndoButtons();
+  showToast('↷ やり直しました');
+}
+function updateUndoButtons() {
+  document.getElementById('btn-undo').disabled = undoStack.length === 0;
+  document.getElementById('btn-redo').disabled = redoStack.length === 0;
+}
+
+/* =================================================================
+   Theme
+================================================================= */
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.getElementById('btn-theme').firstChild.nodeValue = state.theme === 'dark' ? '🌙' : '☀️';
+}
+document.getElementById('btn-theme').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(); saveState();
+});
+
+/* =================================================================
+   Class Switcher
+================================================================= */
+function renderClassBar() {
+  const bar = document.getElementById('class-bar');
+  bar.innerHTML = '';
+  state.classes.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'class-tab' + (c.id === state.currentId ? ' active' : '');
+    const present = c.roster.filter(r => !r.absent).length;
+    btn.innerHTML = `<span>${escHtml(c.name)}</span><span class="count">${present}</span>`;
+    btn.addEventListener('click', () => switchClass(c.id));
+    btn.addEventListener('dblclick', () => renameClass(c.id));
+    bar.appendChild(btn);
+  });
+  const add = document.createElement('button');
+  add.className = 'btn-add-class';
+  add.textContent = '＋ クラス追加';
+  add.addEventListener('click', addClass);
+  bar.appendChild(add);
+
+  const menu = document.createElement('button');
+  menu.className = 'btn-add-class';
+  menu.textContent = '⚙ 現クラス';
+  menu.title = 'クラスの名前変更・削除';
+  menu.addEventListener('click', () => showClassMenu());
+  bar.appendChild(menu);
+}
+
+function switchClass(id) {
+  state.currentId = id;
+  undoStack.length = 0; redoStack.length = 0;
+  saveState(); renderAll();
+}
+
+function addClass() {
+  showModal({
+    title: '新しいクラスを追加',
+    body: 'クラス名を入力してください。',
+    input: '',
+    placeholder: '例: 3年A組',
+    onOk: (val) => {
+      const name = val.trim() || ('クラス' + (state.classes.length + 1));
+      const c = defaultClass(name);
+      state.classes.push(c);
+      state.currentId = c.id;
+      undoStack.length = 0; redoStack.length = 0;
+      saveState(); renderAll();
+      showToast('✓ クラスを追加しました');
+    }
+  });
+}
+
+function renameClass(id) {
+  const c = state.classes.find(x => x.id === id);
+  if (!c) return;
+  showModal({
+    title: 'クラス名を変更',
+    body: '新しいクラス名を入力してください。',
+    input: c.name,
+    onOk: (val) => {
+      c.name = val.trim() || c.name;
+      saveState(); renderClassBar();
+      showToast('✓ クラス名を変更しました');
+    }
+  });
+}
+
+function deleteClass(id) {
+  if (state.classes.length === 1) {
+    showToast('⚠️ 最後の1クラスは削除できません');
+    return;
+  }
+  const c = state.classes.find(x => x.id === id);
+  showModal({
+    title: 'クラスを削除',
+    body: `「${escHtml(c.name)}」を削除します。元に戻せません。`,
+    okLabel: '削除',
+    okDanger: true,
+    onOk: () => {
+      state.classes = state.classes.filter(x => x.id !== id);
+      if (state.currentId === id) state.currentId = state.classes[0].id;
+      undoStack.length = 0; redoStack.length = 0;
+      saveState(); renderAll();
+      showToast('✓ クラスを削除しました');
+    }
+  });
+}
+
+function showClassMenu() {
+  const c = getCurClass();
+  showModal({
+    title: `「${escHtml(c.name)}」の操作`,
+    body: '操作を選択してください。',
+    okLabel: '名前変更',
+    showAlt: true,
+    altLabel: '削除',
+    altDanger: true,
+    onOk: () => renameClass(c.id),
+    onAlt: () => deleteClass(c.id),
+  });
+}
+
+/* =================================================================
+   Main Tabs
+================================================================= */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* =================================================================
+   Roster
+================================================================= */
+function importRoster(mode) {
+  const raw = document.getElementById('roster-input').value;
+  const items = raw.split(/[\n,\t]/).map(s => s.trim()).filter(Boolean);
+  if (items.length === 0) { showToast('⚠️ 名前を入力してください'); return; }
+  pushHistory();
+  const c = getCurClass();
+  if (mode === 'replace') c.roster = [];
+  const existing = new Set(c.roster.map(r => r.name));
+  items.forEach(name => {
+    if (!existing.has(name)) {
+      c.roster.push({ name, absent: false });
+      existing.add(name);
+    }
+  });
+  document.getElementById('roster-input').value = '';
+  saveState(); renderAll();
+  showToast('✓ ' + items.length + '人を取り込みました');
+}
+
+function toggleAbsent(i) {
+  pushHistory();
+  const c = getCurClass();
+  c.roster[i].absent = !c.roster[i].absent;
+  saveState(); renderRoster(); renderPairSelects(); renderClassBar();
+}
+
+function deleteStudent(i) {
+  pushHistory();
+  const c = getCurClass();
+  const removed = c.roster[i].name;
+  c.roster.splice(i, 1);
+  c.exclusionPairs = c.exclusionPairs.filter(p => !p.includes(removed));
+  c.mustPairs = c.mustPairs.filter(p => !p.includes(removed));
+  saveState(); renderAll();
+}
+
+function renameStudent(i, newName) {
+  newName = newName.trim();
+  const c = getCurClass();
+  if (!newName) { renderRoster(); return; }
+  if (c.roster.some((r, idx) => idx !== i && r.name === newName)) {
+    showToast('⚠️ 同名の生徒がいます');
+    renderRoster(); return;
+  }
+  const oldName = c.roster[i].name;
+  if (oldName === newName) return;
+  pushHistory();
+  c.roster[i].name = newName;
+  // Update pairs
+  ['exclusionPairs','mustPairs'].forEach(key => {
+    c[key] = c[key].map(p => p.map(n => n === oldName ? newName : n));
+  });
+  // Update seat data
+  c.seatData = (c.seatData || []).map(n => n === oldName ? newName : n);
+  // Update group cache
+  if (c.currentGroups) {
+    c.currentGroups = c.currentGroups.map(g => g.map(n => n === oldName ? newName : n));
+  }
+  saveState(); renderAll();
+}
+
+function markAllPresent() {
+  const c = getCurClass();
+  if (c.roster.every(r => !r.absent)) return;
+  pushHistory();
+  c.roster.forEach(r => r.absent = false);
+  saveState(); renderAll();
+  showToast('✓ 全員を出席にしました');
+}
+
+function confirmClearRoster() {
+  const c = getCurClass();
+  if (c.roster.length === 0) return;
+  showModal({
+    title: '名簿を全削除',
+    body: 'このクラスの名簿をすべて削除します。よろしいですか？',
+    okLabel: '削除',
+    okDanger: true,
+    onOk: () => {
+      pushHistory();
+      c.roster = []; c.exclusionPairs = []; c.mustPairs = [];
+      c.currentGroups = null; c.seatData = []; c.seatLocks = [];
+      saveState(); renderAll();
+      showToast('✓ 削除しました');
+    }
+  });
+}
+
+function renderRoster() {
+  const c = getCurClass();
+  const wrap = document.getElementById('roster-list-wrap');
+  const present = c.roster.filter(r => !r.absent).length;
+  const absent = c.roster.length - present;
+  document.getElementById('roster-total').textContent = c.roster.length;
+  document.getElementById('roster-present').textContent = present;
+  document.getElementById('roster-absent').textContent = absent;
+
+  if (c.roster.length === 0) {
+    wrap.innerHTML = `<div class="empty-state">
+      <div class="icon-big">📝</div>
+      <p>まだ名簿が登録されていません</p>
+      <p style="font-size:0.78rem;">上のテキストエリアに名前を入力して取り込んでください</p>
+    </div>`;
+    return;
+  }
+
+  wrap.innerHTML = '<div class="roster-list" id="roster-list"></div>';
+  const list = document.getElementById('roster-list');
+  c.roster.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'roster-item' + (r.absent ? ' absent' : '');
+    div.innerHTML = `
+      <span class="roster-num">${i+1}</span>
+      <input class="roster-name" type="text" value="${escAttr(r.name)}" data-i="${i}">
+      <button class="roster-action ${r.absent ? 'absent-active' : ''}" title="${r.absent ? '出席に戻す' : '欠席にする'}" data-act="absent" data-i="${i}">
+        ${r.absent ? '⛔' : '✓'}
+      </button>
+      <button class="roster-action del" title="削除" data-act="del" data-i="${i}">✕</button>
+    `;
+    list.appendChild(div);
+  });
+
+  list.querySelectorAll('.roster-name').forEach(inp => {
+    inp.addEventListener('blur', e => renameStudent(parseInt(e.target.dataset.i), e.target.value));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  });
+  list.querySelectorAll('.roster-action').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const i = parseInt(btn.dataset.i);
+      if (btn.dataset.act === 'absent') toggleAbsent(i);
+      else deleteStudent(i);
+    });
+  });
+}
+
+/* =================================================================
+   Pairs (exclusion & must-together)
+================================================================= */
+function renderPairSelects() {
+  const c = getCurClass();
+  const names = c.roster.filter(r => !r.absent).map(r => r.name);
+  ['excl-a','excl-b','must-a','must-b'].forEach(id => {
+    const sel = document.getElementById(id);
+    const val = sel.value;
+    sel.innerHTML = '<option value="">-- 選択 --</option>' +
+      names.map(n => `<option value="${escAttr(n)}">${escHtml(n)}</option>`).join('');
+    if (names.includes(val)) sel.value = val;
+  });
+}
+
+function addPair(kind) {
+  const c = getCurClass();
+  const a = document.getElementById(kind + '-a').value;
+  const b = document.getElementById(kind + '-b').value;
+  if (!a || !b) { showToast('⚠️ 両方の生徒を選択してください'); return; }
+  if (a === b) { showToast('⚠️ 同じ生徒は選べません'); return; }
+  const list = kind === 'excl' ? c.exclusionPairs : c.mustPairs;
+  const exists = list.some(p => (p[0]===a && p[1]===b) || (p[0]===b && p[1]===a));
+  if (exists) { showToast('⚠️ このペアは既に追加済みです'); return; }
+  pushHistory();
+  list.push([a, b]);
+  document.getElementById(kind + '-a').value = '';
+  document.getElementById(kind + '-b').value = '';
+  saveState(); renderPairs();
+}
+
+function removePair(kind, i) {
+  pushHistory();
+  const c = getCurClass();
+  (kind === 'excl' ? c.exclusionPairs : c.mustPairs).splice(i, 1);
+  saveState(); renderPairs();
+}
+
+function renderPairs() {
+  const c = getCurClass();
+  ['excl','must'].forEach(kind => {
+    const container = document.getElementById(kind + '-list');
+    container.innerHTML = '';
+    const list = kind === 'excl' ? c.exclusionPairs : c.mustPairs;
+    const sym = kind === 'excl' ? '🚫' : '💚';
+    const sep = kind === 'excl' ? '×' : '＋';
+    list.forEach((pair, i) => {
+      const div = document.createElement('div');
+      div.className = 'pair-item ' + kind;
+      div.innerHTML = `<span>${sym} ${escHtml(pair[0])} ${sep} ${escHtml(pair[1])}</span>
+        <button class="remove-pair" onclick="removePair('${kind}', ${i})">✕</button>`;
+      container.appendChild(div);
+    });
+  });
+}
+
+/* =================================================================
+   Group Mode Toggle
+================================================================= */
+document.getElementById('group-mode-seg').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  const c = getCurClass();
+  c.groupMode = btn.dataset.mode;
+  saveState(); renderGroupMode();
+});
+
+function renderGroupMode() {
+  const c = getCurClass();
+  document.querySelectorAll('#group-mode-seg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === c.groupMode);
+  });
+  document.getElementById('group-num-label').textContent =
+    c.groupMode === 'size' ? '1班あたりの人数' : '班の数';
+  document.getElementById('group-num').value = c.groupNum;
+}
+
+document.getElementById('group-num').addEventListener('change', e => {
+  const c = getCurClass();
+  c.groupNum = Math.max(1, parseInt(e.target.value) || 4);
+  e.target.value = c.groupNum;
+  saveState();
+});
+
+/* =================================================================
+   Group Shuffle
+================================================================= */
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function shuffleGroups() {
+  const c = getCurClass();
+  const present = c.roster.filter(r => !r.absent).map(r => r.name);
+  if (present.length < 2) { showToast('⚠️ 出席者が2人以上必要です'); return; }
+
+  const size = c.groupNum;
+  let numGroups;
+  if (c.groupMode === 'size') numGroups = Math.max(1, Math.ceil(present.length / size));
+  else numGroups = Math.max(1, Math.min(size, present.length));
+
+  // Validate must-pairs vs exclusion pairs
+  for (const [a, b] of c.mustPairs) {
+    if (c.exclusionPairs.some(p => (p[0]===a && p[1]===b) || (p[0]===b && p[1]===a))) {
+      showToast('⚠️ 矛盾するペア指定があります');
+      return;
+    }
+  }
+
+  // Build "must" components (union-find)
+  const present_set = new Set(present);
+  const parent = {};
+  present.forEach(n => parent[n] = n);
+  function find(x) { return parent[x] === x ? x : parent[x] = find(parent[x]); }
+  function union(a, b) { parent[find(a)] = find(b); }
+  for (const [a, b] of c.mustPairs) {
+    if (present_set.has(a) && present_set.has(b)) union(a, b);
+  }
+  const components = {};
+  present.forEach(n => {
+    const r = find(n);
+    (components[r] = components[r] || []).push(n);
+  });
+  const compList = Object.values(components);
+
+  if (compList.some(comp => comp.length > Math.ceil(present.length / numGroups) + 1)) {
+    // Component too big — might still fit if groups have room
+  }
+
+  pushHistory();
+
+  let groups = null;
+  for (let attempt = 0; attempt < 800; attempt++) {
+    const shuffled = shuffleArray(compList);
+    const g = Array.from({ length: numGroups }, () => []);
+
+    // Place components — assign to smallest current group
+    let ok = true;
+    for (const comp of shuffled) {
+      g.sort((x, y) => x.length - y.length);
+      g[0].push(...comp);
+    }
+
+    // Now check exclusion pairs
+    let valid = true;
+    for (const [a, b] of c.exclusionPairs) {
+      for (const grp of g) {
+        if (grp.includes(a) && grp.includes(b)) { valid = false; break; }
+      }
+      if (!valid) break;
+    }
+
+    if (valid) {
+      // Re-order groups by something stable (size ascending → ascending)
+      g.sort((x, y) => y.length - x.length);
+      groups = g; break;
+    }
+  }
+
+  if (!groups) {
+    showToast('⚠️ 制約を満たす班分けが見つかりません。ペアを見直してください');
+    return;
+  }
+
+  c.currentGroups = groups;
+  saveState();
+  renderGroups();
+
+  const btn = document.getElementById('btn-shuffle');
+  btn.classList.add('shuffle-anim');
+  setTimeout(() => btn.classList.remove('shuffle-anim'), 450);
+}
+
+function rerollGroup(idx) {
+  const c = getCurClass();
+  if (!c.currentGroups) return;
+  pushHistory();
+  // Shuffle just that group's members internally
+  c.currentGroups[idx] = shuffleArray(c.currentGroups[idx]);
+  saveState(); renderGroups();
+}
+
+const groupColors = [
+  'var(--g1)','var(--g2)','var(--g3)','var(--g4)','var(--g5)',
+  'var(--g6)','var(--g7)','var(--g8)','var(--g9)','var(--g10)'
+];
+
+function getGroupColor(idx) { return groupColors[idx % groupColors.length]; }
+
+function getStudentGroupIndex(name) {
+  const c = getCurClass();
+  if (!c.currentGroups) return -1;
+  for (let i = 0; i < c.currentGroups.length; i++) {
+    if (c.currentGroups[i].includes(name)) return i;
+  }
+  return -1;
+}
+
+function renderGroups() {
+  const c = getCurClass();
+  const container = document.getElementById('groups-container');
+  const toolbar = document.getElementById('groups-toolbar');
+  const title = document.getElementById('print-title-group');
+  container.innerHTML = '';
+
+  if (!c.currentGroups || c.currentGroups.length === 0) {
+    toolbar.style.display = 'none';
+    container.innerHTML = `<div class="empty-state">
+      <div class="icon-big">👥</div>
+      <p>まだ班分けが行われていません</p>
+      <p style="font-size:0.78rem;">「シャッフル」を押して班を作成してください</p>
+    </div>`;
+    return;
+  }
+
+  title.textContent = `${c.name} - 班分け結果`;
+  toolbar.style.display = 'flex';
+  toolbar.innerHTML = `
+    <span class="badge">${c.currentGroups.length}班</span>
+    <span class="badge">合計 ${c.currentGroups.reduce((s,g)=>s+g.length,0)}人</span>
+    <span style="margin-left:auto; font-size:0.78rem; color:var(--text-muted);">🔄 班ヘッダの↻で個別シャッフル</span>
+  `;
+
+  c.currentGroups.forEach((members, i) => {
+    const card = document.createElement('div');
+    card.className = 'group-card';
+    card.style.setProperty('--group-color', getGroupColor(i));
+    card.style.animationDelay = (i * 0.05) + 's';
+
+    let html = `<div class="group-card-head">
+      <h3><span class="dot"></span>${i + 1}班 <span style="font-weight:500; color:var(--text-muted); font-size:0.8rem;">(${members.length}人)</span></h3>
+      <button class="reroll no-print" onclick="rerollGroup(${i})" title="この班の順序を入替">↻</button>
+    </div>`;
+    members.forEach((name, j) => {
+      html += `<div class="member"><span class="member-num">${j+1}</span><span class="member-name">${escHtml(name)}</span></div>`;
+    });
+    card.innerHTML = html;
+    container.appendChild(card);
+  });
+}
+
+function copyGroupsToClipboard() {
+  const c = getCurClass();
+  if (!c.currentGroups) { showToast('⚠️ まず班分けをしてください'); return; }
+  const text = c.currentGroups.map((g, i) =>
+    `${i+1}班 (${g.length}人)\n` + g.map(n => '  ' + n).join('\n')
+  ).join('\n\n');
+  navigator.clipboard.writeText(text).then(
+    () => showToast('✓ クリップボードにコピーしました'),
+    () => showToast('⚠️ コピーに失敗しました')
+  );
+}
+
+/* =================================================================
+   Seating: Layouts
+================================================================= */
+const SEAT_LAYOUTS = {
+  grid: {
+    name: '通常',
+    params: [
+      { key: 'cols', label: '列数', min: 1, max: 12 },
+      { key: 'rows', label: '行数', min: 1, max: 12 },
+      { key: 'aisle', label: '通路 (N列毎・0で無し)', min: 0, max: 6 },
+    ],
+    seatCount: (p) => p.cols * p.rows,
+  },
+  island: {
+    name: '島型',
+    params: [
+      { key: 'islands', label: '島の数', min: 1, max: 16 },
+      { key: 'islandSize', label: '1島の人数', min: 2, max: 8 },
+    ],
+    seatCount: (p) => p.islands * p.islandSize,
+  },
+  'u-shape': {
+    name: 'コの字',
+    params: [
+      { key: 'uTop', label: '上辺の席数', min: 2, max: 12 },
+      { key: 'uSide', label: '左右の席数', min: 1, max: 8 },
+    ],
+    seatCount: (p) => p.uTop + p.uSide * 2,
+  },
+  pair: {
+    name: 'ペア',
+    params: [
+      { key: 'pairCols', label: 'ペア数 (横)', min: 1, max: 8 },
+      { key: 'pairRows', label: '行数', min: 1, max: 10 },
+    ],
+    seatCount: (p) => p.pairCols * 2 * p.pairRows,
+  },
+};
+
+function renderSeatParams() {
+  const c = getCurClass();
+  const wrap = document.getElementById('seat-params');
+  const layout = SEAT_LAYOUTS[c.seatLayout] || SEAT_LAYOUTS.grid;
+  wrap.innerHTML = '';
+  layout.params.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'form-group compact';
+    div.style.minWidth = '140px';
+    const val = c.seatParams[p.key] != null ? c.seatParams[p.key] : p.min;
+    div.innerHTML = `<label>${p.label}</label>
+      <input type="number" min="${p.min}" max="${p.max}" value="${val}" data-key="${p.key}">`;
+    const inp = div.querySelector('input');
+    inp.addEventListener('change', () => {
+      let v = parseInt(inp.value) || p.min;
+      v = Math.max(p.min, Math.min(p.max, v));
+      inp.value = v;
+      c.seatParams[p.key] = v;
+      saveState();
+    });
+    wrap.appendChild(div);
+  });
+}
+
+document.getElementById('seat-layout-seg').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-layout]');
+  if (!btn) return;
+  const c = getCurClass();
+  c.seatLayout = btn.dataset.layout;
+  c.seatData = []; c.seatLocks = [];
+  saveState();
+  document.querySelectorAll('#seat-layout-seg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.layout === c.seatLayout);
+  });
+  renderSeatParams();
+  document.getElementById('seat-grid').style.display = 'none';
+});
+
+document.getElementById('seat-color-toggle').addEventListener('change', e => {
+  const c = getCurClass();
+  c.seatShowGroupColor = e.target.checked;
+  saveState();
+  if (c.seatData.length > 0) renderSeating();
+});
+
+function generateSeating() {
+  const c = getCurClass();
+  const present = c.roster.filter(r => !r.absent).map(r => r.name);
+  if (present.length === 0) { showToast('⚠️ まず名簿を入力してください'); return; }
+
+  const layout = SEAT_LAYOUTS[c.seatLayout];
+  const total = layout.seatCount(c.seatParams);
+  if (total < present.length) {
+    showToast(`⚠️ 席数(${total}) < 出席者(${present.length})。設定を確認してください`);
+    return;
+  }
+  pushHistory();
+  const shuffled = shuffleArray(present);
+  c.seatData = [];
+  for (let i = 0; i < total; i++) {
+    c.seatData.push(i < shuffled.length ? shuffled[i] : '');
+  }
+  c.seatLocks = [];
+  saveState();
+  renderSeating();
+}
+
+function shuffleSeating() {
+  const c = getCurClass();
+  if (c.seatData.length === 0) { generateSeating(); return; }
+  pushHistory();
+  // Names not in locked seats
+  const lockedSet = new Set(c.seatLocks);
+  const movableIndices = [];
+  const movableNames = [];
+  c.seatData.forEach((name, i) => {
+    if (!lockedSet.has(i) && name !== '') {
+      movableIndices.push(i);
+      movableNames.push(name);
+    }
+  });
+  // Also collect empty movable slots
+  const movableSlots = [];
+  c.seatData.forEach((name, i) => {
+    if (!lockedSet.has(i)) movableSlots.push(i);
+  });
+
+  // Fill movable slots with shuffled names (rest empty)
+  const shuffled = shuffleArray(movableNames);
+  let idx = 0;
+  movableSlots.forEach(slotIdx => {
+    c.seatData[slotIdx] = idx < shuffled.length ? shuffled[idx++] : '';
+  });
+  saveState();
+  renderSeating();
+}
+
+function toggleSeatLock(i) {
+  const c = getCurClass();
+  const locks = new Set(c.seatLocks);
+  if (locks.has(i)) locks.delete(i); else locks.add(i);
+  c.seatLocks = Array.from(locks);
+  saveState();
+  renderSeating();
+}
+
+function clearLocks() {
+  const c = getCurClass();
+  if (c.seatLocks.length === 0) return;
+  pushHistory();
+  c.seatLocks = [];
+  saveState();
+  renderSeating();
+  showToast('🔓 ロックをすべて解除しました');
+}
+
+function renderSeating() {
+  const c = getCurClass();
+  const grid = document.getElementById('seat-grid');
+  const title = document.getElementById('print-title-seat');
+  title.textContent = `${c.name} - 座席配置`;
+  grid.innerHTML = '';
+  grid.className = 'seat-grid layout-' + c.seatLayout;
+  grid.style.display = '';
+
+  if (c.seatData.length === 0) {
+    grid.style.display = 'none';
+    return;
+  }
+
+  if (c.seatLayout === 'grid') renderGridLayout(grid);
+  else if (c.seatLayout === 'island') renderIslandLayout(grid);
+  else if (c.seatLayout === 'u-shape') renderUShapeLayout(grid);
+  else if (c.seatLayout === 'pair') renderPairLayout(grid);
+}
+
+function makeSeatCell(seatIndex) {
+  const c = getCurClass();
+  const name = c.seatData[seatIndex] || '';
+  const cell = document.createElement('div');
+  cell.className = 'seat-cell' + (name ? '' : ' empty') + (c.seatLocks.includes(seatIndex) ? ' locked' : '');
+  cell.dataset.index = seatIndex;
+  cell.draggable = !!name;
+
+  if (name) {
+    const span = document.createElement('span');
+    span.className = 'seat-name';
+    span.textContent = name;
+    cell.appendChild(span);
+
+    if (c.seatShowGroupColor) {
+      const gi = getStudentGroupIndex(name);
+      if (gi >= 0) {
+        cell.dataset.group = gi;
+        cell.style.setProperty('--seat-color', getGroupColor(gi));
+        const tag = document.createElement('span');
+        tag.className = 'group-tag';
+        tag.textContent = (gi+1) + '班';
+        cell.appendChild(tag);
+      }
+    }
+  } else {
+    cell.textContent = '空席';
+  }
+
+  attachSeatHandlers(cell);
+  return cell;
+}
+
+function renderGridLayout(grid) {
+  const c = getCurClass();
+  const cols = c.seatParams.cols;
+  const aisle = c.seatParams.aisle || 0;
+
+  // Build template-columns: repeat cols, inserting spacer every `aisle` cols
+  if (aisle > 0) {
+    const parts = [];
+    for (let i = 0; i < cols; i++) {
+      parts.push('96px');
+      if ((i + 1) % aisle === 0 && i < cols - 1) parts.push('30px');
+    }
+    grid.style.gridTemplateColumns = parts.join(' ');
+  } else {
+    grid.style.gridTemplateColumns = `repeat(${cols}, 96px)`;
+  }
+
+  c.seatData.forEach((_, idx) => {
+    const col = idx % cols;
+    grid.appendChild(makeSeatCell(idx));
+    if (aisle > 0 && (col + 1) % aisle === 0 && col < cols - 1) {
+      const sp = document.createElement('div');
+      sp.className = 'seat-spacer';
+      grid.appendChild(sp);
+    }
+  });
+}
+
+function renderIslandLayout(grid) {
+  const c = getCurClass();
+  const sz = c.seatParams.islandSize;
+  const islands = c.seatParams.islands;
+  const cols = sz === 4 ? 2 : (sz === 6 ? 3 : Math.ceil(Math.sqrt(sz)));
+
+  for (let isl = 0; isl < islands; isl++) {
+    const div = document.createElement('div');
+    div.className = 'island';
+    div.style.gridTemplateColumns = `repeat(${cols}, 96px)`;
+    const lbl = document.createElement('div');
+    lbl.className = 'island-label';
+    lbl.textContent = `第${isl+1}島`;
+    div.appendChild(lbl);
+    for (let k = 0; k < sz; k++) {
+      div.appendChild(makeSeatCell(isl * sz + k));
+    }
+    grid.appendChild(div);
+  }
+}
+
+function renderUShapeLayout(grid) {
+  const c = getCurClass();
+  const top = c.seatParams.uTop;
+  const side = c.seatParams.uSide;
+
+  grid.classList.add('u-shape');
+  grid.style.display = 'flex';
+
+  const topRow = document.createElement('div');
+  topRow.className = 'u-top';
+  topRow.style.gridTemplateColumns = `repeat(${top}, 96px)`;
+  topRow.style.display = 'grid';
+  for (let i = 0; i < top; i++) topRow.appendChild(makeSeatCell(i));
+  grid.appendChild(topRow);
+
+  const mid = document.createElement('div');
+  mid.className = 'u-middle';
+
+  const left = document.createElement('div');
+  left.className = 'u-side';
+  for (let i = 0; i < side; i++) left.appendChild(makeSeatCell(top + i));
+  mid.appendChild(left);
+
+  const right = document.createElement('div');
+  right.className = 'u-side';
+  for (let i = 0; i < side; i++) right.appendChild(makeSeatCell(top + side + i));
+  mid.appendChild(right);
+
+  grid.appendChild(mid);
+}
+
+function renderPairLayout(grid) {
+  const c = getCurClass();
+  const pairCols = c.seatParams.pairCols;
+  const rows = c.seatParams.pairRows;
+  // Each pair = 2 seats, gap between pairs
+  const parts = [];
+  for (let i = 0; i < pairCols; i++) {
+    parts.push('96px', '96px');
+    if (i < pairCols - 1) parts.push('28px');
+  }
+  grid.style.gridTemplateColumns = parts.join(' ');
+
+  for (let r = 0; r < rows; r++) {
+    for (let p = 0; p < pairCols; p++) {
+      const baseIdx = r * pairCols * 2 + p * 2;
+      grid.appendChild(makeSeatCell(baseIdx));
+      grid.appendChild(makeSeatCell(baseIdx + 1));
+      if (p < pairCols - 1) {
+        const sp = document.createElement('div');
+        sp.className = 'seat-spacer';
+        grid.appendChild(sp);
+      }
+    }
+  }
+}
+
+/* =================================================================
+   Seat Drag & Touch & Lock
+================================================================= */
+let dragSrcIndex = null;
+
+function attachSeatHandlers(cell) {
+  cell.addEventListener('dragstart', onDragStart);
+  cell.addEventListener('dragover', onDragOver);
+  cell.addEventListener('dragenter', onDragEnter);
+  cell.addEventListener('dragleave', onDragLeave);
+  cell.addEventListener('drop', onDrop);
+  cell.addEventListener('dragend', onDragEnd);
+
+  cell.addEventListener('touchstart', onTouchStart, { passive: false });
+  cell.addEventListener('touchmove', onTouchMove, { passive: false });
+  cell.addEventListener('touchend', onTouchEnd);
+
+  cell.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    toggleSeatLock(parseInt(cell.dataset.index));
+  });
+
+  // Long-press for lock (mobile-friendly alternative)
+  let lpTimer = null;
+  cell.addEventListener('touchstart', () => {
+    clearTimeout(lpTimer);
+    lpTimer = setTimeout(() => {
+      toggleSeatLock(parseInt(cell.dataset.index));
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, 700);
+  });
+  cell.addEventListener('touchend', () => clearTimeout(lpTimer));
+  cell.addEventListener('touchmove', () => clearTimeout(lpTimer));
+}
+
+function onDragStart(e) {
+  const cell = e.target.closest('.seat-cell');
+  if (!cell) return;
+  dragSrcIndex = parseInt(cell.dataset.index);
+  cell.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+function onDragEnter(e) {
+  const cell = e.target.closest('.seat-cell');
+  if (cell) cell.classList.add('drag-over');
+}
+function onDragLeave(e) {
+  const cell = e.target.closest('.seat-cell');
+  if (cell) cell.classList.remove('drag-over');
+}
+function onDrop(e) {
+  e.preventDefault();
+  const target = e.target.closest('.seat-cell');
+  if (!target) return;
+  target.classList.remove('drag-over');
+  const destIndex = parseInt(target.dataset.index);
+  if (dragSrcIndex !== null && dragSrcIndex !== destIndex) {
+    const c = getCurClass();
+    pushHistory();
+    [c.seatData[dragSrcIndex], c.seatData[destIndex]] = [c.seatData[destIndex], c.seatData[dragSrcIndex]];
+    saveState();
+    renderSeating();
+  }
+}
+function onDragEnd() {
+  document.querySelectorAll('.seat-cell.dragging').forEach(el => el.classList.remove('dragging'));
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  dragSrcIndex = null;
+}
+
+let touchSrcIndex = null;
+let touchClone = null;
+let touchMoved = false;
+
+function onTouchStart(e) {
+  const cell = e.target.closest('.seat-cell');
+  if (!cell) return;
+  touchSrcIndex = parseInt(cell.dataset.index);
+  touchMoved = false;
+}
+
+function onTouchMove(e) {
+  if (touchSrcIndex === null) return;
+  e.preventDefault();
+  touchMoved = true;
+  const touch = e.touches[0];
+  if (!touchClone) {
+    const cell = document.querySelector(`.seat-cell[data-index="${touchSrcIndex}"]`);
+    if (!cell) return;
+    touchClone = cell.cloneNode(true);
+    touchClone.style.position = 'fixed';
+    touchClone.style.zIndex = '9999';
+    touchClone.style.opacity = '0.85';
+    touchClone.style.pointerEvents = 'none';
+    touchClone.style.width = cell.offsetWidth + 'px';
+    touchClone.style.height = cell.offsetHeight + 'px';
+    document.body.appendChild(touchClone);
+    cell.classList.add('dragging');
+  }
+  touchClone.style.left = (touch.clientX - touchClone.offsetWidth/2) + 'px';
+  touchClone.style.top = (touch.clientY - touchClone.offsetHeight/2) + 'px';
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  const elBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+  const tgt = elBelow && elBelow.closest('.seat-cell');
+  if (tgt) tgt.classList.add('drag-over');
+}
+
+function onTouchEnd(e) {
+  if (touchClone) { touchClone.remove(); touchClone = null; }
+  document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  if (touchSrcIndex !== null && touchMoved) {
+    const touch = e.changedTouches[0];
+    const elBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+    const tgt = elBelow && elBelow.closest('.seat-cell');
+    if (tgt) {
+      const destIndex = parseInt(tgt.dataset.index);
+      if (touchSrcIndex !== destIndex) {
+        const c = getCurClass();
+        pushHistory();
+        [c.seatData[touchSrcIndex], c.seatData[destIndex]] = [c.seatData[destIndex], c.seatData[touchSrcIndex]];
+        saveState();
+        renderSeating();
+      }
+    }
+  }
+  touchSrcIndex = null;
+  touchMoved = false;
+}
+
+/* =================================================================
+   PNG Save
+================================================================= */
+async function saveSeatingAsPNG() {
+  const c = getCurClass();
+  if (c.seatData.length === 0) { showToast('⚠️ まず座席を生成してください'); return; }
+  showToast('📷 画像を生成中…');
+  try {
+    const area = document.getElementById('seating-area');
+    const bg = state.theme === 'dark' ? '#0a0e1a' : '#ffffff';
+    const canvas = await html2canvas(area, {
+      backgroundColor: bg,
+      scale: 2,
+      useCORS: true,
+      logging: false
+    });
+    const link = document.createElement('a');
+    link.download = `${c.name}_座席_${new Date().toISOString().slice(0,10)}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('✓ PNG画像を保存しました');
+  } catch (err) {
+    showToast('⚠️ 画像の保存に失敗しました');
+    console.error(err);
+  }
+}
+
+/* =================================================================
+   Print
+================================================================= */
+function printPage() { window.print(); }
+
+/* =================================================================
+   Modal
+================================================================= */
+function showModal({ title, body, input, placeholder, onOk, onCancel, okLabel, okDanger, showAlt, altLabel, altDanger, onAlt }) {
+  const bd = document.getElementById('modal-backdrop');
+  document.getElementById('modal-title').textContent = title || '確認';
+  document.getElementById('modal-body').innerHTML = body || '';
+  const inputWrap = document.getElementById('modal-input-wrap');
+  const inputEl = document.getElementById('modal-input');
+  if (input !== undefined) {
+    inputWrap.style.display = '';
+    inputEl.value = input || '';
+    inputEl.placeholder = placeholder || '';
+    setTimeout(() => inputEl.focus(), 50);
+  } else {
+    inputWrap.style.display = 'none';
+  }
+  const okBtn = document.getElementById('modal-ok');
+  okBtn.textContent = okLabel || 'OK';
+  okBtn.className = 'btn ' + (okDanger ? 'btn-danger-ghost' : 'btn-primary');
+
+  const actions = okBtn.parentElement;
+  // Remove old alt button
+  const oldAlt = document.getElementById('modal-alt');
+  if (oldAlt) oldAlt.remove();
+  if (showAlt) {
+    const alt = document.createElement('button');
+    alt.id = 'modal-alt';
+    alt.className = 'btn ' + (altDanger ? 'btn-danger-ghost' : 'btn-secondary');
+    alt.textContent = altLabel || '代替';
+    alt.addEventListener('click', () => { close(); if (onAlt) onAlt(); });
+    actions.insertBefore(alt, okBtn);
+  }
+
+  bd.classList.add('show');
+  function close() { bd.classList.remove('show'); cleanup(); }
+  function ok() { const v = inputEl.value; close(); if (onOk) onOk(v); }
+  function cancel() { close(); if (onCancel) onCancel(); }
+  function onKey(e) {
+    if (e.key === 'Enter' && input !== undefined) ok();
+    if (e.key === 'Escape') cancel();
+  }
+  function bdClick(e) { if (e.target === bd) cancel(); }
+  function cleanup() {
+    okBtn.removeEventListener('click', ok);
+    document.getElementById('modal-cancel').removeEventListener('click', cancel);
+    document.removeEventListener('keydown', onKey);
+    bd.removeEventListener('click', bdClick);
+  }
+  okBtn.addEventListener('click', ok);
+  document.getElementById('modal-cancel').addEventListener('click', cancel);
+  document.addEventListener('keydown', onKey);
+  bd.addEventListener('click', bdClick);
+}
+
+/* =================================================================
+   Toast & Util
+================================================================= */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s == null ? '' : String(s);
+  return d.innerHTML;
+}
+function escAttr(s) {
+  return escHtml(s).replace(/"/g, '&quot;');
+}
+
+/* =================================================================
+   Keyboard Shortcuts
+================================================================= */
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select')) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'z') { e.preventDefault(); doUndo(); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); doRedo(); }
+});
+
+document.getElementById('btn-undo').addEventListener('click', doUndo);
+document.getElementById('btn-redo').addEventListener('click', doRedo);
+
+/* =================================================================
+   Render All
+================================================================= */
+function renderAll() {
+  renderClassBar();
+  renderRoster();
+  renderPairSelects();
+  renderPairs();
+  renderGroupMode();
+  renderGroups();
+  renderSeatParams();
+  // Sync seat layout segmented
+  const c = getCurClass();
+  document.querySelectorAll('#seat-layout-seg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.layout === c.seatLayout);
+  });
+  document.getElementById('seat-color-toggle').checked = !!c.seatShowGroupColor;
+  renderSeating();
+  updateUndoButtons();
+}
+
+/* =================================================================
+   Boot
+================================================================= */
+applyTheme();
+renderAll();
+saveState();
+</script>
+</body>
+</html>

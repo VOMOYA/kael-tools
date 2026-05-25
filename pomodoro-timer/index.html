@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroFocus - プレミアム・ポモドーロタイマー</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-tomato">
+    <div class="bg-glow"></div>
+    <div class="app-container">
+        
+        <!-- ヘッダー -->
+        <header class="app-header">
+            <div class="logo">
+                <i data-lucide="compass" class="logo-icon"></i>
+                <h1>AeroFocus</h1>
+            </div>
+            <div class="header-actions">
+                <button id="btn-stats" class="btn-icon" title="統計データ">
+                    <i data-lucide="bar-chart-2"></i>
+                </button>
+                <button id="btn-settings" class="btn-icon" title="設定">
+                    <i data-lucide="settings"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- メイングリッドレイアウト -->
+        <main class="app-main">
+            <!-- 左カラム：タイマーとコントロール -->
+            <section class="timer-section">
+                <!-- モードタブ -->
+                <div class="mode-tabs">
+                    <button class="tab-btn active" data-mode="pomodoro">ポモドーロ</button>
+                    <button class="tab-btn" data-mode="shortBreak">短い休憩</button>
+                    <button class="tab-btn" data-mode="longBreak">長い休憩</button>
+                </div>
+
+                <!-- タイマー本体 (ガラスモーフィズムカード) -->
+                <div class="timer-card">
+                    <div class="timer-circle-wrap">
+                        <svg class="timer-svg" viewBox="0 0 200 200">
+                            <!-- 背景円 -->
+                            <circle class="circle-bg" cx="100" cy="100" r="88"></circle>
+                            <!-- 進行円 -->
+                            <circle class="circle-progress" cx="100" cy="100" r="88" stroke-dasharray="552.92" stroke-dashoffset="0"></circle>
+                        </svg>
+                        
+                        <!-- タイマーテキスト表示 -->
+                        <div class="timer-display">
+                            <span id="timer-time" class="time-text">25:00</span>
+                            <span id="timer-label" class="label-text">集中しましょう</span>
+                        </div>
+                    </div>
+
+                    <!-- タイマー操作ボタン -->
+                    <div class="timer-controls">
+                        <button id="btn-play-pause" class="btn-primary" title="開始">
+                            <i data-lucide="play" class="icon-play"></i>
+                            <i data-lucide="pause" class="icon-pause hidden"></i>
+                            <span id="play-pause-text">START</span>
+                        </button>
+                        <button id="btn-skip" class="btn-secondary" title="スキップ">
+                            <i data-lucide="skip-forward"></i>
+                        </button>
+                        <button id="btn-reset" class="btn-secondary" title="リセット">
+                            <i data-lucide="rotate-ccw"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 現在進行中のタスク表示 -->
+                <div class="active-task-bar">
+                    <span class="active-task-label">現在のタスク:</span>
+                    <span id="active-task-name" class="active-task-name">タスクが選択されていません</span>
+                </div>
+            </section>
+
+            <!-- 右カラム：環境音とタスクリスト -->
+            <section class="sidebar-section">
+                <!-- 環境音 (アンビエント) カード -->
+                <div class="glass-card ambient-card">
+                    <div class="card-header">
+                        <i data-lucide="music"></i>
+                        <h2>集中環境音 (アンビエント)</h2>
+                    </div>
+                    <div class="ambient-options">
+                        <button class="ambient-btn active" data-sound="none">
+                            <i data-lucide="volume-x"></i>
+                            <span>なし</span>
+                        </button>
+                        <button class="ambient-btn" data-sound="white">
+                            <i data-lucide="wind"></i>
+                            <span>ホワイトノイズ</span>
+                        </button>
+                        <button class="ambient-btn" data-sound="brown">
+                            <i data-lucide="activity"></i>
+                            <span>ブラウンノイズ</span>
+                        </button>
+                        <button class="ambient-btn" data-sound="rain">
+                            <i data-lucide="cloud-rain"></i>
+                            <span>雨の音</span>
+                        </button>
+                    </div>
+                    <div class="volume-slider-wrap">
+                        <i data-lucide="volume-2" class="volume-icon"></i>
+                        <input type="range" id="ambient-volume" min="0" max="1" step="0.05" value="0.5" class="custom-slider">
+                        <span id="volume-val">50%</span>
+                    </div>
+                </div>
+
+                <!-- タスクカード -->
+                <div class="glass-card tasks-card">
+                    <div class="card-header">
+                        <i data-lucide="list-todo"></i>
+                        <h2>タスク管理</h2>
+                    </div>
+                    
+                    <!-- タスク入力フォーム -->
+                    <form id="task-form" class="task-form">
+                        <input type="text" id="task-input" placeholder="新しいタスクを追加..." required autocomplete="off">
+                        <button type="submit" class="btn-add" title="追加">
+                            <i data-lucide="plus"></i>
+                        </button>
+                    </form>
+
+                    <!-- タスク一覧 -->
+                    <div class="tasks-container">
+                        <ul id="task-list" class="task-list">
+                            <!-- 動的に追加されます -->
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- モーダル：設定 -->
+    <div id="modal-settings" class="modal">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h2>タイマー設定</h2>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group">
+                    <h3>セッション時間 (分)</h3>
+                    <div class="slider-control">
+                        <label>ポモドーロ</label>
+                        <div class="input-with-val">
+                            <input type="range" id="cfg-pomodoro" min="1" max="60" value="25" class="custom-slider">
+                            <span id="cfg-pomodoro-val">25分</span>
+                        </div>
+                    </div>
+                    <div class="slider-control">
+                        <label>短い休憩</label>
+                        <div class="input-with-val">
+                            <input type="range" id="cfg-short" min="1" max="30" value="5" class="custom-slider">
+                            <span id="cfg-short-val">5分</span>
+                        </div>
+                    </div>
+                    <div class="slider-control">
+                        <label>長い休憩</label>
+                        <div class="input-with-val">
+                            <input type="range" id="cfg-long" min="1" max="45" value="15" class="custom-slider">
+                            <span id="cfg-long-val">15分</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <h3>動作設定</h3>
+                    <label class="toggle-control">
+                        <span>自動休憩スタート</span>
+                        <input type="checkbox" id="cfg-auto-break">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <label class="toggle-control">
+                        <span>自動ポモドーロスタート</span>
+                        <input type="checkbox" id="cfg-auto-pomodoro">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <label class="toggle-control">
+                        <span>完了アラート音を有効にする</span>
+                        <input type="checkbox" id="cfg-sound-alert" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-group">
+                    <h3>カラーテーマ</h3>
+                    <div class="theme-picker">
+                        <button class="theme-btn tomato active" data-theme="tomato" title="ディープ・トマト"></button>
+                        <button class="theme-btn ocean" data-theme="ocean" title="ディープ・オーシャン"></button>
+                        <button class="theme-btn forest" data-theme="forest" title="フォレスト・グリーン"></button>
+                        <button class="theme-btn twilight" data-theme="twilight" title="トワイライト・パープル"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-save-settings" class="btn-primary-small">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- モーダル：統計データ -->
+    <div id="modal-stats" class="modal">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h2>集中統計ダッシュボード</h2>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <!-- 統計グリッド -->
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="stat-value" id="stat-count">0</span>
+                        <span class="stat-label">完了ポモドーロ</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-value" id="stat-time">0分</span>
+                        <span class="stat-label">合計集中時間</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-value" id="stat-tasks">0</span>
+                        <span class="stat-label">完了タスク数</span>
+                    </div>
+                </div>
+                
+                <!-- 今日の進捗 -->
+                <div class="daily-progress-wrap">
+                    <h3>本日の目標達成度 (目標: 4ポモドーロ)</h3>
+                    <div class="progress-bar-bg">
+                        <div id="stat-progress-bar" class="progress-bar-fill" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-percent" id="stat-progress-percent">0%</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-reset-stats" class="btn-danger-small">統計リセット</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

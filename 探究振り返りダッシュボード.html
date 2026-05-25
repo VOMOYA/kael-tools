@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>探究振り返りダッシュボード | 探究ナビ</title>
+  <!-- SEO & Meta Tags -->
+  <meta name="description" content="中学・高校の探究学習に向けた、生徒の振り返り収集と教員の傾向分析ダッシュボードアプリです。">
+  <meta name="author" content="Antigravity">
+  
+  <!-- Premium Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* ----------------------------------------------------
+       1. Design Tokens & Base Setup
+    ---------------------------------------------------- */
+    :root {
+      /* Palette */
+      --primary-hsl: 238, 83%, 67%; /* Indigo */
+      --primary: hsl(var(--primary-hsl));
+      --primary-gradient: linear-gradient(135deg, hsl(238, 83%, 67%) 0%, hsl(262, 83%, 62%) 100%);
+      
+      --secondary-hsl: 171, 77%, 40%; /* Teal */
+      --secondary: hsl(var(--secondary-hsl));
+      --secondary-gradient: linear-gradient(135deg, hsl(171, 77%, 40%) 0%, hsl(187, 85%, 38%) 100%);
+      
+      --accent: #f59e0b; /* Yellow/Gold for Stars */
+      --accent-rgb: 245, 158, 11;
+      
+      --bg: #f8fafc;
+      --card-bg: rgba(255, 255, 255, 0.85);
+      --card-border: rgba(255, 255, 255, 0.5);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      
+      --shadow-sm: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-md: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
+      --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.08);
+      
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Background blobs */
+    .bg-blob {
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      filter: blur(120px);
+      z-index: -1;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .bg-blob-1 {
+      top: -100px;
+      left: -100px;
+      background: rgba(99, 102, 241, 0.3);
+      animation: float 20s infinite alternate;
+    }
+    .bg-blob-2 {
+      bottom: -150px;
+      right: -50px;
+      background: rgba(20, 184, 166, 0.3);
+      animation: float 25s infinite alternate-reverse;
+    }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, -60px) scale(1.1); }
+      100% { transform: translate(-20px, 30px) scale(0.9); }
+    }
+
+    /* Common Layout & Container */
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 80px 16px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .badge-primary {
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--primary);
+    }
+    .badge-teal {
+      background: rgba(20, 184, 166, 0.1);
+      color: var(--secondary);
+    }
+
+    /* Glass Card Standard */
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      padding: 32px;
+      transition: var(--transition);
+    }
+
+    /* ----------------------------------------------------
+       2. Navigation Header & Switcher
+    ---------------------------------------------------- */
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+      padding: 16px 24px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-brand svg {
+      width: 28px;
+      height: 28px;
+      stroke: hsl(238, 83%, 67%);
+      stroke-width: 2.5;
+      fill: none;
+    }
+
+    .nav-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .role-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: #f1f5f9;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-light);
+    }
+
+    .role-indicator::before {
+      content: '';
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .role-indicator.student::before { background: var(--secondary); }
+    .role-indicator.teacher::before { background: var(--primary); }
+
+    /* ----------------------------------------------------
+       3. Student Input Screen CSS
+    ---------------------------------------------------- */
+    .student-view {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .form-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .form-header h2 {
+      font-size: 1.75rem;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .form-header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .form-group {
+      margin-bottom: 28px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+    
+    .form-label .required {
+      color: #ef4444;
+      font-size: 0.75rem;
+      margin-left: 6px;
+      vertical-align: middle;
+      background: rgba(239, 68, 68, 0.08);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .form-sub-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: -6px;
+      margin-bottom: 10px;
+      font-weight: 400;
+    }
+
+    /* Star Rating Selector Component */
+    .rating-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 20px;
+      background: rgba(248, 250, 252, 0.6);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+    }
+
+    .stars {
+      display: flex;
+      gap: 8px;
+      flex-direction: row-reverse; /* For CSS hover tricks */
+    }
+
+    .star-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      outline: none;
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .star-btn:hover {
+      transform: scale(1.25);
+    }
+
+    .star-btn svg {
+      width: 44px;
+      height: 44px;
+      fill: #e2e8f0;
+      stroke: #cbd5e1;
+      stroke-width: 1.5;
+      transition: var(--transition);
+    }
+
+    /* JS based active / hover states */
+    .star-btn.active svg,
+    .star-btn.hover svg {
+      fill: var(--accent);
+      stroke: var(--accent);
+      filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.4));
+    }
+
+    .rating-description {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+      min-height: 24px;
+      text-align: center;
+      background: rgba(99, 102, 241, 0.05);
+      padding: 4px 16px;
+      border-radius: 9999px;
+    }
+
+    /* Textarea inputs */
+    .textarea-wrapper {
+      position: relative;
+    }
+
+    .form-textarea {
+      width: 100%;
+      min-height: 120px;
+      max-height: 240px;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.9);
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      resize: vertical;
+      transition: var(--transition);
+      outline: none;
+    }
+
+    .form-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+      background: #fff;
+    }
+
+    .char-counter {
+      position: absolute;
+      bottom: -22px;
+      right: 4px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    
+    .char-counter.error {
+      color: #ef4444;
+      font-weight: 600;
+    }
+
+    /* Premium Button styling */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      width: 100%;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: var(--primary-gradient);
+      color: white;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    /* Modal / Alert Animation */
+    .toast-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .toast-card {
+      background: white;
+      border-radius: var(--radius-md);
+      padding: 40px;
+      max-width: 480px;
+      width: 90%;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .toast-overlay.show {
+      display: flex;
+      opacity: 1;
+    }
+    .toast-overlay.show .toast-card {
+      transform: scale(1);
+    }
+
+    .toast-icon {
+      width: 64px;
+      height: 64px;
+      background: rgba(20, 184, 166, 0.1);
+      color: var(--secondary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px auto;
+    }
+
+    .toast-icon svg {
+      width: 36px;
+      height: 36px;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      fill: none;
+    }
+
+    .toast-title {
+      font-size: 1.5rem;
+      margin-bottom: 12px;
+      color: var(--text-main);
+    }
+
+    .toast-body {
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+    }
+    .btn-secondary:hover {
+      background: #e2e8f0;
+      transform: translateY(-1px);
+    }
+
+    /* ----------------------------------------------------
+       4. Teacher Dashboard CSS
+    ---------------------------------------------------- */
+    .teacher-view {
+      display: none;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Summary Stat Cards */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+    }
+    .stat-card.primary::after { background: var(--primary); }
+    .stat-card.secondary::after { background: var(--secondary); }
+    .stat-card.accent::after { background: var(--accent); }
+
+    .stat-info h3 {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 2.25rem;
+      font-weight: 800;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-main);
+      line-height: 1;
+    }
+
+    .stat-value-sub {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: block;
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stat-card.primary .stat-icon { background: rgba(99, 102, 241, 0.1); color: var(--primary); }
+    .stat-card.secondary .stat-icon { background: rgba(20, 184, 166, 0.1); color: var(--secondary); }
+    .stat-card.accent .stat-icon { background: rgba(245, 158, 11, 0.1); color: var(--accent); }
+
+    .stat-icon svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+
+    /* Core Analysis Section: Chart and Tag-Cloud */
+    .analysis-section {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 900px) {
+      .analysis-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .analysis-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-main);
+    }
+    .analysis-title svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+
+    /* Custom Word-Cloud Tag Styling */
+    .keyword-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-content: flex-start;
+      height: 260px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .keyword-cloud::-webkit-scrollbar {
+      width: 4px;
+    }
+    .keyword-cloud::-webkit-scrollbar-thumb {
+      background: var(--border-light);
+      border-radius: 99px;
+    }
+
+    .keyword-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      border: 1px solid var(--border-light);
+      background: white;
+      transition: var(--transition);
+      cursor: default;
+    }
+
+    .keyword-tag:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Scale tags according to frequency score ranks dynamically */
+    .tag-rank-1 { background: var(--primary-gradient); color: white; border: none; font-size: 1.15rem; padding: 8px 16px; }
+    .tag-rank-2 { background: rgba(99, 102, 241, 0.15); color: var(--primary); border-color: rgba(99, 102, 241, 0.3); font-size: 1rem; }
+    .tag-rank-3 { background: rgba(20, 184, 166, 0.15); color: var(--secondary); border-color: rgba(20, 184, 166, 0.3); font-size: 0.95rem; }
+    .tag-rank-other { background: #f8fafc; color: var(--text-muted); font-size: 0.85rem; }
+
+    .tag-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.08);
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .tag-rank-1 .tag-count {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Control Panel & CSV Button Section */
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .search-filter-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 540px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrapper {
+      position: relative;
+      flex-grow: 1;
+      min-width: 200px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 16px 10px 38px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      outline: none;
+      transition: var(--transition);
+      background: white;
+    }
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-icon svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+    }
+
+    .select-filter {
+      padding: 10px 32px 10px 16px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      background: white;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+      min-width: 130px;
+    }
+    
+    .select-filter:focus {
+      border-color: var(--primary);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-action {
+      padding: 10px 18px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: var(--transition);
+    }
+
+    .btn-action.csv {
+      background: var(--secondary-gradient);
+      color: white;
+      box-shadow: 0 4px 10px rgba(20, 184, 166, 0.25);
+    }
+    .btn-action.csv:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(20, 184, 166, 0.35);
+    }
+
+    .btn-action.demo {
+      background: #f1f5f9;
+      color: var(--primary);
+      border: 1px dashed rgba(99, 102, 241, 0.4);
+    }
+    .btn-action.demo:hover {
+      background: rgba(99, 102, 241, 0.05);
+      border-color: var(--primary);
+    }
+
+    .btn-action.clear {
+      background: #fee2e2;
+      color: #ef4444;
+    }
+    .btn-action.clear:hover {
+      background: #fecaca;
+    }
+
+    /* Custom Comment Table View */
+    .table-container {
+      background: white;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .comment-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .comment-table th {
+      background: #f8fafc;
+      padding: 14px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-light);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .comment-table td {
+      padding: 16px;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+
+    .comment-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .comment-table tr:hover td {
+      background-color: rgba(248, 250, 252, 0.5);
+    }
+
+    .td-date {
+      white-space: nowrap;
+      color: var(--text-muted);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.8rem !important;
+    }
+
+    .td-score {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+    }
+
+    .comment-stars {
+      color: var(--accent);
+      margin-top: 4px;
+      display: block;
+      font-size: 0.8rem;
+    }
+
+    .table-comment-title {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .table-comment-title.learned { color: var(--secondary); }
+    .table-comment-title.next { color: var(--primary); }
+
+    .comment-text-block {
+      margin-bottom: 12px;
+    }
+    .comment-text-block:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Realtime keyword highlight */
+    mark {
+      background: rgba(253, 224, 71, 0.4);
+      color: inherit;
+      border-bottom: 2px solid rgba(234, 179, 8, 0.4);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    /* Empty state card */
+    .empty-state {
+      padding: 48px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      stroke: #cbd5e1;
+      stroke-width: 1.5;
+      fill: none;
+      margin-bottom: 16px;
+    }
+    .empty-state h4 {
+      font-size: 1.1rem;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+    .empty-state p {
+      font-size: 0.9rem;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      padding: 0 4px;
+    }
+    .pagination-info {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .pagination-controls {
+      display: flex;
+      gap: 6px;
+    }
+    .page-btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border-light);
+      background: white;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .page-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .page-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ----------------------------------------------------
+       5. Floating Switcher & Footer CSS
+    ---------------------------------------------------- */
+    .floating-switcher {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: white;
+      border-radius: 9999px;
+      padding: 6px;
+      display: flex;
+      gap: 4px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-light);
+      z-index: 999;
+      backdrop-filter: blur(8px);
+    }
+
+    .switcher-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .switcher-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+    }
+
+    .switcher-btn.active {
+      color: white;
+    }
+    .switcher-btn.active-student { background: var(--secondary-gradient); color: white; }
+    .switcher-btn.active-teacher { background: var(--primary-gradient); color: white; }
+
+    .app-footer {
+      text-align: center;
+      margin-top: 48px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-light);
+      padding-top: 24px;
+    }
+
+    /* Confirm Modal for Wiping Storage */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1001;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .modal-card {
+      background: white;
+      border-radius: var(--radius-md);
+      padding: 30px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.95);
+      transition: transform 0.2s ease;
+    }
+    .modal-overlay.show { display: flex; opacity: 1; }
+    .modal-overlay.show .modal-card { transform: scale(1); }
+    .modal-title { font-size: 1.2rem; margin-bottom: 12px; font-weight: 700; }
+    .modal-body { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .modal-btn { padding: 8px 16px; font-size: 0.85rem; border-radius: var(--radius-sm); border: none; cursor: pointer; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Glowing Blobs -->
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+
+  <div class="container">
+    
+    <!-- ----------------------------------------------------
+         Navbar Area
+    ---------------------------------------------------- -->
+    <header class="navbar">
+      <div class="nav-brand">
+        <svg viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+        </svg>
+        <span>探究ナビ (Inquiry Reflection)</span>
+      </div>
+      <div class="nav-status">
+        <span id="role-badge" class="role-indicator student">生徒用画面</span>
+      </div>
+    </header>
+
+    <!-- ----------------------------------------------------
+         Student Input Screen View
+    ---------------------------------------------------- -->
+    <main id="student-view-container" class="student-view">
+      <div class="glass-card">
+        <div class="form-header">
+          <span class="badge badge-teal">REFLECTION FORM</span>
+          <h2 style="margin-top: 6px;">授業の振り返り</h2>
+          <p>今日の探究学習で学んだこと・考えたことを記録しましょう。</p>
+        </div>
+
+        <form id="reflection-form" onsubmit="handleFormSubmit(event)">
+          <!-- Rating Slider/Star Component -->
+          <div class="form-group">
+            <label class="form-label">今日の理解度は？<span class="required">必須</span></label>
+            <div class="form-sub-label">今日の活動がどれくらい理解・納得できたか、5段階で選択してください。</div>
+            <div class="rating-container">
+              <div class="stars" id="star-selector">
+                <button type="button" class="star-btn" data-value="5" aria-label="星5つ: 完璧に理解できた">
+                  <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </button>
+                <button type="button" class="star-btn" data-value="4" aria-label="星4つ: よく理解できた">
+                  <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </button>
+                <button type="button" class="star-btn" data-value="3" aria-label="星3つ: 普通に理解できた">
+                  <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </button>
+                <button type="button" class="star-btn" data-value="2" aria-label="星2つ: あまり理解できなかった">
+                  <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </button>
+                <button type="button" class="star-btn" data-value="1" aria-label="星1つ: 全く理解できなかった">
+                  <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </button>
+              </div>
+              <div id="rating-desc" class="rating-description">星を選択してください</div>
+              <input type="hidden" id="input-understanding" name="understanding" value="0">
+            </div>
+          </div>
+
+          <!-- Free text 1: Learned -->
+          <div class="form-group">
+            <label class="form-label" for="input-learned">学んだこと・気づいたこと<span class="required">必須</span></label>
+            <div class="form-sub-label">今日の授業や探究活動を通じて、新しく知ったことや発見したことを書きましょう。</div>
+            <div class="textarea-wrapper">
+              <textarea id="input-learned" class="form-textarea" placeholder="例: 地域の商店街の高齢化課題についてインタビューし、後継者不足が店を開けられない主な原因だと知り驚きました..." maxlength="300" oninput="updateWordCount('input-learned', 'count-learned')" required></textarea>
+              <div id="count-learned" class="char-counter">0 / 300文字</div>
+            </div>
+          </div>
+
+          <!-- Free text 2: Next challenge -->
+          <div class="form-group" style="margin-bottom: 40px;">
+            <label class="form-label" for="input-next">次に試したいこと・深めたいこと<span class="required">必須</span></label>
+            <div class="form-sub-label">次回の時間や今後の自主学習で、さらに詳しく調べたいことや行動したい挑戦プランを書きましょう。</div>
+            <div class="textarea-wrapper">
+              <textarea id="input-next" class="form-textarea" placeholder="例: 次は、リノベーションまちづくりの先進地域である他県の事例を調べて、私たちの町にも応用できるか探ってみたいです。" maxlength="300" oninput="updateWordCount('input-next', 'count-next')" required></textarea>
+              <div id="count-next" class="char-counter">0 / 300文字</div>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" class="btn btn-primary">
+            <svg style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2;" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+            </svg>
+            振り返りを提出する
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <!-- ----------------------------------------------------
+         Teacher Analysis Dashboard View
+    ---------------------------------------------------- -->
+    <main id="teacher-view-container" class="teacher-view">
+      
+      <!-- Metrics Grid Dashboard -->
+      <section class="dashboard-grid">
+        <!-- Metric 1: Total -->
+        <div class="stat-card primary">
+          <div class="stat-info">
+            <h3>総回答件数</h3>
+            <div class="stat-value" id="metric-total">0</div>
+            <span class="stat-value-sub">蓄積データ量 (最大100件)</span>
+          </div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" /></svg>
+          </div>
+        </div>
+        <!-- Metric 2: Average Score -->
+        <div class="stat-card accent">
+          <div class="stat-info">
+            <h3>平均理解度</h3>
+            <div class="stat-value" id="metric-avg">0.0</div>
+            <span class="stat-value-sub" id="metric-avg-stars">★★★★★</span>
+          </div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499c.172-.375.666-.375.838 0l2.14 4.141a.5.5 0 00.38.275l4.636.511c.413.045.578.552.278.85L16.2 12.527a.5.5 0 00-.14.43l1.107 4.51c.099.406-.328.717-.7.52l-4.223-2.21a.5.5 0 00-.472 0L7.545 18c-.372.197-.799-.114-.7-.52l1.107-4.51a.5.5 0 00-.14-.43L4.466 9.776c-.302-.297-.138-.804.278-.85l4.635-.511a.5.5 0 00.38-.275l2.14-4.14z" /></svg>
+          </div>
+        </div>
+        <!-- Metric 3: Sentiment / High Score Rate -->
+        <div class="stat-card secondary">
+          <div class="stat-info">
+            <h3>高理解度率 (4以上)</h3>
+            <div class="stat-value" id="metric-positive">0%</div>
+            <span class="stat-value-sub">しっかり納得できている割合</span>
+          </div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts & Text Mining Section -->
+      <section class="analysis-section">
+        <!-- Score Chart (Bar Graph) -->
+        <div class="glass-card">
+          <div class="analysis-title">
+            <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+            <span>理解度スコアの分布状況</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="scoreDistributionChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Keyword Clouds Top 10 -->
+        <div class="glass-card">
+          <div class="analysis-title">
+            <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a1.125 1.125 0 001.59 0l4.318-4.317a1.125 1.125 0 000-1.591L9.581 3.66a1.125 1.125 0 00-1.59 0zM6 6h.008v.008H6V6z" /></svg>
+            <span>頻出キーワード TOP10 (AI簡易マイニング)</span>
+          </div>
+          <div class="keyword-cloud" id="keyword-cloud-container">
+            <!-- Dynamic keyword badges -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Search, Action Buttons and Comments Area -->
+      <section class="glass-card" style="padding: 24px;">
+        
+        <!-- Controls & CSV Downloader -->
+        <div class="control-header">
+          <div class="search-filter-box">
+            <div class="search-wrapper">
+              <span class="search-icon">
+                <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+              </span>
+              <input type="text" id="table-search" class="search-input" placeholder="学んだこと・次に試したいことから検索..." oninput="handleTableSearch()">
+            </div>
+            
+            <select id="score-filter" class="select-filter" onchange="handleFilterChange()">
+              <option value="all">すべての理解度</option>
+              <option value="5">理解度 5 ★★★★★</option>
+              <option value="4">理解度 4 ★★★★☆</option>
+              <option value="3">理解度 3 ★★★☆☆</option>
+              <option value="2">理解度 2 ★★☆☆☆</option>
+              <option value="1">理解度 1 ★☆☆☆☆</option>
+            </select>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn-action demo" onclick="generateDemoData()" title="デモ用の振り返りデータを20件挿入します">
+              <svg style="width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2;" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.656 48.656 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7C4.547 9.34 4.5 10.66 4.5 12s.047 2.66.138 3.862a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7C19.452 14.661 19.5 13.34 19.5 12z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 10.5l3 3 3-3" />
+              </svg>
+              デモデータ生成
+            </button>
+            
+            <button class="btn-action csv" onclick="exportDataToCSV()" title="すべてのデータをCSVとしてダウンロードします">
+              <svg style="width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2;" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              CSV出力
+            </button>
+
+            <button class="btn-action clear" onclick="showConfirmClearModal()" title="すべての蓄積データを消去します">
+              <svg style="width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2;" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Responses Table -->
+        <div class="table-container">
+          <table class="comment-table">
+            <thead>
+              <tr>
+                <th style="width: 12%;">提出日時</th>
+                <th style="width: 13%;">理解度</th>
+                <th style="width: 75%;">振り返りコメント (学んだこと / 次の挑戦)</th>
+              </tr>
+            </thead>
+            <tbody id="comment-table-body">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+          <div id="table-empty-state" class="empty-state" style="display: none;">
+            <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 012.008 1.24l.885 1.77a2.25 2.25 0 002.007 1.24h1.98a2.25 2.25 0 002.007-1.24l.885-1.77a2.25 2.25 0 012.007-1.24h3.86m-18 0h18a2.25 2.25 0 012.25 2.25v4.5A2.25 2.25 0 0118.75 21H5.25A2.25 2.25 0 013 18.75v-4.5A2.25 2.25 0 015.25 13.5zm8.25-9.75a3 3 0 11-6 0 3 3 0 016 0zM4 19.25h16" /></svg>
+            <h4>該当データが見つかりません</h4>
+            <p>検索条件を変えるか、「デモデータ生成」を行って動作を確認してください。</p>
+          </div>
+        </div>
+
+        <!-- Table Pagination bar -->
+        <div class="pagination" id="table-pagination">
+          <div class="pagination-info" id="pagination-info">1-10件を表示 (全0件)</div>
+          <div class="pagination-controls">
+            <button class="page-btn" id="btn-prev-page" onclick="changePage(-1)" disabled>前へ</button>
+            <button class="page-btn" id="btn-next-page" onclick="changePage(1)" disabled>次へ</button>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ----------------------------------------------------
+         Footer Info
+    ---------------------------------------------------- -->
+    <footer class="app-footer">
+      <p>&copy; 2026 探究振り返りダッシュボード - Local Sandbox</p>
+    </footer>
+
+  </div>
+
+  <!-- ----------------------------------------------------
+       Role switcher floating widgets
+  ---------------------------------------------------- -->
+  <div class="floating-switcher">
+    <button id="switch-student-btn" class="switcher-btn active active-student" onclick="setRole('student')">
+      <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.19c0-.13.01-.27.03-.4.65-4.07 4.18-7.29 8.5-7.29s7.85 3.22 8.5 7.29c.02.13.03.27.03.4 0 2.22-1.2 4.15-3 5.19-.68.39-1 .85-1 1.62V17a3 3 0 01-6 0v-.7c0-.77-.32-1.23-1-1.62-1.8-1.04-3-2.97-3-5.19z" /><path stroke-linecap="round" stroke-linejoin="round" d="M9 21h6" /></svg>
+      生徒画面
+    </button>
+    <button id="switch-teacher-btn" class="switcher-btn" onclick="setRole('teacher')">
+      <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" /><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" /></svg>
+      教員画面
+    </button>
+  </div>
+
+  <!-- ----------------------------------------------------
+       Modals / Alerts
+  ---------------------------------------------------- -->
+  
+  <!-- Success Submit Toast -->
+  <div class="toast-overlay" id="success-toast">
+    <div class="toast-card">
+      <div class="toast-icon">
+        <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0110 21a3.745 3.745 0 01-3.297-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.745 3.745 0 013.296-1.043A3.745 3.745 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.745 3.745 0 013.296 1.043 3.745 3.745 0 011.043 3.296A3.745 3.745 0 0121 12z" /></svg>
+      </div>
+      <h3 class="toast-title">提出が完了しました！</h3>
+      <p class="toast-body">振り返りをしっかりと記録しました。今日の学習への取り組み、素晴らしかったです！次回の探究活動も一歩ずつ深めていきましょう。</p>
+      <button class="btn btn-primary" onclick="closeSubmitToast()">閉じる</button>
+    </div>
+  </div>
+
+  <!-- Clear Data Confirmation Dialog -->
+  <div class="modal-overlay" id="clear-confirm-modal">
+    <div class="modal-card">
+      <h3 class="modal-title" style="color: #ef4444;">データをすべて消去しますか？</h3>
+      <p class="modal-body">この操作を行うと、localStorageに蓄積されたすべての振り返りデータ（最大100件）が完全に消去され、元に戻せなくなります。</p>
+      <div class="modal-actions">
+        <button class="modal-btn" style="background: #f1f5f9; color: var(--text-main);" onclick="hideConfirmClearModal()">キャンセル</button>
+        <button class="modal-btn" style="background: #ef4444; color: white;" onclick="clearLocalStorageData()">完全に消去する</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ----------------------------------------------------
+       6. Javascript Logic Engine
+  ---------------------------------------------------- */ -->
+  <script>
+    // Storage Key Definition
+    const STORAGE_KEY = "inquiry_reflection_submissions";
+    
+    // Core Application State
+    let reflectionsList = [];
+    let currentRole = "student";
+    let scoreChartInstance = null;
+    
+    // Table Pagination state
+    let currentPage = 1;
+    const itemsPerPage = 10;
+    let filteredList = [];
+
+    // Realistic Demo Reflections for Student Inquiry (High School / Junior High level)
+    const DEMO_STORIES = [
+      {
+        understanding: 5,
+        learned: "地域の伝統産業である『美濃和紙』の現状について調査した。安価な洋紙の普及で需要は減少しているが、最近ではヨーロッパのインテリア照明素材として注目され輸出が伸びている事実を知り、見せ方や用途の提案を変えることで古い技術でも現代に活かせることを学んだ。",
+        nextTime: "次は実際に和紙を使ったモダンな日用品 of アイデア（名刺入れやスマホスタンド等）を考案し、地元の和紙工房の職人さんにビデオ通話でフィードバックをもらう計画を進めたい。"
+      },
+      {
+        understanding: 4,
+        learned: "学校近くの川の水質調査を実施した。化学物質の検出試験薬（COD等）を使い、水温や透明度を測定した。生活排水の影響が強く出る下流域で数値が急上昇しており、環境汚染が思った以上に身近な問題であることを体感的に理解した。",
+        nextTime: "川を汚す主な家庭排水（油や洗剤の流し方）のアンケートを校内で実施し、生徒の環境保全に対する意識の実態をデータでまとめてグラフ化してみたい。"
+      },
+      {
+        understanding: 3,
+        learned: "アンケート結果を集計するためにPythonを使ったグラフ描画に挑戦した。コードのスペルミス（エラー）が多発し、想定していたデータの可視化に到達するまで多くの時間を要してしまった。プログラミングの難しさと地道なデバッグ作業の必要性を痛感した。",
+        nextTime: "まずは最も簡単な折れ線グラフと円グラフを完璧に出力できるよう、基礎コードのテンプレートを作って整理したい。また、Excelでの集計処理との速度差も比較する。"
+      },
+      {
+        understanding: 5,
+        learned: "インタビュー調査でオープンクエスチョン（『どうして〜ですか？』）を意識して会話を進めた。その結果、地元商店街の店主さんから『実は駐車場が減ったことより、大型店のポイントカードに顧客が流れたのが最大の痛手だった』という、ネットや書籍には書いていない本音を引き出すことに成功した。",
+        nextTime: "店主さんのインタビュー音声を文字に起こし、付箋に書き出してKJ法を用いて課題の構造化マップを作成する。そこから商店街独自のデジタルスタンプカード等の改善案を練る。"
+      },
+      {
+        understanding: 4,
+        learned: "学校のゴミ箱周辺のプラスチック廃棄量の実態を測定した。たった1週間でペットボトルとプラスチック容器がゴミ箱から溢れ出る量になっており、我々の日常生活がどれほど多くの使い捨てプラに依存しているかをデータとして実感した。",
+        nextTime: "校内のマイボトル持参率を高めるために、購買や自動販売機での割引キャンペーンなどを学校側に提案できないか、他校の成功事例をネット検索して企画書を作りたい。"
+      },
+      {
+        understanding: 5,
+        learned: "スマート農業におけるIoTの役割について、近隣 of 農家を訪問して見学させてもらった。自動で土壌水分を測定して水分量を調整するバルブシステムが導入されており、人手不足が深刻な農業現場でテクノロジーがいかに高齢農家の負担を減らしているかを深く学べた。",
+        nextTime: "簡易的な土壌湿度センサーとArduinoを用いた、植木鉢の自動給水ロボットのプロトタイプを自作してみたい。夏休みの探究イベントで実物を動かすデモをするのが目標。"
+      },
+      {
+        understanding: 2,
+        learned: "日本古代史における地域の豪族について図書館で蔵書を探した。古文調の史料が多く解読が困難であり、どの情報が信憑性が高くどの情報が単なる口伝（伝説）なのかを見極めることが非常に難しかった。歴史研究の情報ソースの信憑性評価の重要性を知った。",
+        nextTime: "地域の公立博物館の学芸員さんにメールでアポイントを取り、初心者でも読める現代語訳の地域史料がないか相談し、読み方のコツを直接教えてもらうことに挑戦する。"
+      },
+      {
+        understanding: 4,
+        learned: "食品ロスの削減に向けたフードドライブ活動（余剰食品の回収）の仕組みを学んだ。単にゴミが減るだけでなく、生活困窮家庭のサポートや地域コミュニティの結びつきの強化に寄与しているという多面的な効果について理解が深まった。",
+        nextTime: "私たちの高校の学園祭で、全校生徒に呼びかけて賞味期限内の非常食やレトルト食品を集めるミニ・フードドライブを試験導入できないか、生徒会と交渉してみたい。"
+      },
+      {
+        understanding: 3,
+        learned: "心理学的なアプローチを用いて『集中力が続く勉強スペースの作り方』について文献調査をした。青い照明や木目調の家具、適度なホワイトノイズが作業効率に与える影響についての海外論文を読んだ。しかし、個人差が大きく科学的根拠と言い切るには検証不足だと感じた。",
+        nextTime: "探究メンバー5名を対象に、異なる環境（静かな自習室 vs 音楽が流れる部屋 vs 自宅）で計算テストをさせ、集中力と作業効率のバラつきを測定する実証実験を行いたい。"
+      },
+      {
+        understanding: 5,
+        learned: "AI翻訳技術の進化に伴う『高校生が英語を学ぶ意義』についてグループ討議を行った。単に情報を翻訳するだけならAIで十分だが、言葉の背景にある文化的なニュアンスの解釈や、自分の言葉で信頼関係を築く対話力は人間にしかできないと結論づけた。学びの目的が『翻訳スキル』から『対話・共感スキル』にシフトしていると気づいた。",
+        nextTime: "ディスカッションの結論をポスターにまとめ、来週の学年発表会で発表する。見栄えを良くするために、Canvaを使ってインフォグラフィック風のレイアウトを作成する。"
+      },
+      {
+        understanding: 4,
+        learned: "地元の伝統工芸である『染物（藍染め）』の体験イベントにボランティアとして参加した。天然の藍の葉を発酵させて染めるプロセスは、すべて化学反応（還元と酸化）に基づいていることを教えていただき、美術と化学が密接に結びついている面白さを知った。",
+        nextTime: "藍の葉の乾燥方法と染色の強度の違いについて、学校の化学室にある顕微鏡などを使って、繊維ごとの染まり具合の差をミクロレベルで観察しレポートにまとめたい。"
+      },
+      {
+        understanding: 5,
+        learned: "ユニバーサルデザインについて学習し、身の回りの階段やピクトグラムを調査した。単に足の不自由な人のためだけでなく、多言語の観光客やベビーカーを押す保護者、荷物を持ったすべての人に恩恵がある『共生社会』の考え方の本質を理解した。",
+        nextTime: "学校の校舎内で、ユニバーサルデザインの視点から改善できるポイント（案内サインのコントラストや点字の位置など）をマッピングした校内バリアフリー改善マップを作成する。"
+      },
+      {
+        understanding: 1,
+        learned: "地域の防災ハザードマップを見て、巨大地震発生時の避難経路について考えた。しかし、避難所に指定されている体育館自体が土砂災害警戒区域のすぐ側にあったり、途中の道が狭く木造住宅が密集していたりと、ハザードマップ上の経路をそのまま歩くだけでは極めて危険であることに気づき、避難計画の作成の難しさに混乱してしまった。",
+        nextTime: "地元の消防署や自治会の防災担当の方に、このルートの矛盾についてどう考えているか意見を聞いてみたい。また、別の安全な迂回ルートを独自に模索して提案する。"
+      },
+      {
+        understanding: 4,
+        learned: "若者の選挙投票率が低い原因について、アンケート設計の基本を勉強した。質問の並び順や言葉遣い一つで回答が誘導されてしまう恐れ（バイアス）があることを学び、客観的な意見を抽出するアンケート票を作ることの難しさを理解した。",
+        nextTime: "実際に高校生20名を対象に、質問項目をシャッフルしたテストアンケートを行い、設問バイアスがどれだけ回答結果に歪みを生むか検証を行う。"
+      },
+      {
+        understanding: 5,
+        learned: "地域の観光資源をアピールする『デジタルスタンプラリー』のプラットフォームを試作した。無料のノーコードツール（Adalo）を使い、マップ上にピンを立ててチェックインできるスマホ画面が短時間で完成した。ノーコードの表現力の高さと開発の軽快さに深く感動した。",
+        nextTime: "実際に商店街でフィールドテストを行い、GPSの検知精度や動作のラグを検証する。また、高齢の店舗スタッフの方でも操作説明をせずに使いこなせるかUIのテストを繰り返す。"
+      }
+    ];
+
+    // ----------------------------------------------------
+    //  Page Init & Router Handling
+    // ----------------------------------------------------
+    window.addEventListener("DOMContentLoaded", () => {
+      // 1. Initial Load of LocalStorage
+      loadReflectionsFromStorage();
+
+      // 2. Setup Star Interactive System
+      initStarSystem();
+
+      // 3. Setup Role based on URL or local state
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlRole = urlParams.get("role");
+      
+      if (urlRole === "teacher") {
+        setRole("teacher");
+      } else {
+        setRole("student");
+      }
+    });
+
+    // Load data from LocalStorage
+    function loadReflectionsFromStorage() {
+      const dataStr = localStorage.getItem(STORAGE_KEY);
+      if (dataStr) {
+        try {
+          reflectionsList = JSON.parse(dataStr);
+        } catch (e) {
+          console.error("LocalStorage format corrupt. Initializing new storage.", e);
+          reflectionsList = [];
+        }
+      } else {
+        reflectionsList = [];
+      }
+    }
+
+    // Save data to LocalStorage
+    function saveReflectionsToStorage() {
+      if (reflectionsList.length > 100) {
+        reflectionsList = reflectionsList.slice(-100);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(reflectionsList));
+    }
+
+    // Role switcher control
+    function setRole(role) {
+      currentRole = role;
+      
+      const roleBadge = document.getElementById("role-badge");
+      const studentContainer = document.getElementById("student-view-container");
+      const teacherContainer = document.getElementById("teacher-view-container");
+      const switchStudentBtn = document.getElementById("switch-student-btn");
+      const switchTeacherBtn = document.getElementById("switch-teacher-btn");
+
+      // Update URL without page reload
+      const newUrl = new URL(window.location);
+      if (role === "teacher") {
+        newUrl.searchParams.set("role", "teacher");
+      } else {
+        newUrl.searchParams.delete("role");
+      }
+      window.history.pushState({}, '', newUrl);
+
+      // Render Toggle Elements
+      if (role === "teacher") {
+        studentContainer.style.display = "none";
+        teacherContainer.style.display = "block";
+        
+        roleBadge.innerText = "教員ダッシュボード";
+        roleBadge.className = "role-indicator teacher";
+        
+        switchStudentBtn.className = "switcher-btn";
+        switchTeacherBtn.className = "switcher-btn active active-teacher";
+
+        refreshTeacherDashboard();
+      } else {
+        studentContainer.style.display = "block";
+        teacherContainer.style.display = "none";
+        
+        roleBadge.innerText = "生徒用画面";
+        roleBadge.className = "role-indicator student";
+        
+        switchStudentBtn.className = "switcher-btn active active-student";
+        switchTeacherBtn.className = "switcher-btn";
+      }
+    }
+
+    // ----------------------------------------------------
+    //  Star Rating & Word Count Component Logic
+    // ----------------------------------------------------
+    function initStarSystem() {
+      const starBtns = document.querySelectorAll("#star-selector .star-btn");
+      const ratingInput = document.getElementById("input-understanding");
+      const ratingDesc = document.getElementById("rating-desc");
+
+      const ratingTexts = {
+        0: "星を選択してください",
+        1: "1: 全く理解できなかった (疑問が多く残った)",
+        2: "2: あまり理解できなかった (難しかった)",
+        3: "3: 普通 (少し理解できた・これから深めたい)",
+        4: "4: よく理解できた (活動の手応えがあった)",
+        5: "5: 完璧に理解できた！ (非常に学びが多く納得した)"
+      };
+
+      starBtns.forEach(btn => {
+        const val = parseInt(btn.getAttribute("data-value"));
+
+        btn.addEventListener("mouseenter", () => {
+          highlightStars(val, true);
+        });
+
+        btn.addEventListener("mouseleave", () => {
+          highlightStars(parseInt(ratingInput.value), false);
+        });
+
+        btn.addEventListener("click", () => {
+          ratingInput.value = val;
+          highlightStars(val, false);
+          
+          ratingDesc.innerText = ratingTexts[val];
+          
+          // Micro scale animation
+          btn.style.transform = "scale(1.4)";
+          setTimeout(() => {
+            btn.style.transform = "";
+          }, 150);
+        });
+      });
+
+      function highlightStars(limit, isHover) {
+        starBtns.forEach(btn => {
+          const val = parseInt(btn.getAttribute("data-value"));
+          if (val <= limit) {
+            btn.classList.add(isHover ? "hover" : "active");
+          } else {
+            btn.classList.remove("hover");
+            if (isHover) {
+              // keep active
+            } else {
+              btn.classList.remove("active");
+            }
+          }
+        });
+      }
+    }
+
+    // Live character limits
+    function updateWordCount(textareaId, counterId) {
+      const textarea = document.getElementById(textareaId);
+      const counter = document.getElementById(counterId);
+      const count = textarea.value.length;
+      counter.innerText = `${count} / 300文字`;
+      
+      if (count >= 300) {
+        counter.classList.add("error");
+      } else {
+        counter.classList.remove("error");
+      }
+    }
+
+    // Form Submission from Student screen
+    function handleFormSubmit(event) {
+      event.preventDefault();
+      
+      const understanding = parseInt(document.getElementById("input-understanding").value);
+      const learned = document.getElementById("input-learned").value.trim();
+      const next = document.getElementById("input-next").value.trim();
+
+      if (understanding === 0) {
+        alert("今日の理解度を星1〜5つの中から選択してください。");
+        return;
+      }
+      if (!learned || !next) {
+        alert("振り返りコメントは必須項目です。すべて入力してください。");
+        return;
+      }
+
+      // Add to Database (unshifting to have newest first in list)
+      const newRef = {
+        id: "ref-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        timestamp: new Date().toISOString(),
+        understanding: understanding,
+        learned: learned,
+        nextTime: next
+      };
+
+      loadReflectionsFromStorage();
+      reflectionsList.unshift(newRef);
+      saveReflectionsToStorage();
+
+      // Show Thank You premium feedback alert overlay
+      document.getElementById("success-toast").classList.add("show");
+
+      // Reset form variables
+      document.getElementById("reflection-form").reset();
+      document.getElementById("input-understanding").value = "0";
+      document.getElementById("rating-desc").innerText = "星を選択してください";
+      
+      // Reset active stars
+      document.querySelectorAll("#star-selector .star-btn").forEach(btn => {
+        btn.classList.remove("active", "hover");
+      });
+      
+      document.getElementById("count-learned").innerText = "0 / 300文字";
+      document.getElementById("count-next").innerText = "0 / 300文字";
+    }
+
+    function closeSubmitToast() {
+      document.getElementById("success-toast").classList.remove("show");
+    }
+
+    // ----------------------------------------------------
+    //  Teacher View Dashboard Controller & Calculations
+    // ----------------------------------------------------
+    function refreshTeacherDashboard() {
+      loadReflectionsFromStorage();
+      calculateMetrics();
+      renderKeywordCloud();
+      renderDistributionChart();
+      currentPage = 1;
+      applyFiltersAndSearch();
+    }
+
+    function calculateMetrics() {
+      const count = reflectionsList.length;
+      document.getElementById("metric-total").innerText = count;
+
+      if (count === 0) {
+        document.getElementById("metric-avg").innerText = "0.0";
+        document.getElementById("metric-avg-stars").innerText = "☆☆☆☆☆";
+        document.getElementById("metric-positive").innerText = "0%";
+        return;
+      }
+
+      const sum = reflectionsList.reduce((acc, curr) => acc + curr.understanding, 0);
+      const avg = sum / count;
+      document.getElementById("metric-avg").innerText = avg.toFixed(1);
+
+      const filledStars = Math.round(avg);
+      let starsStr = "";
+      for (let i = 1; i <= 5; i++) {
+        starsStr += i <= filledStars ? "★" : "☆";
+      }
+      document.getElementById("metric-avg-stars").innerText = starsStr;
+
+      const positiveCount = reflectionsList.filter(r => r.understanding >= 4).length;
+      const positivePct = Math.round((positiveCount / count) * 100);
+      document.getElementById("metric-positive").innerText = `${positivePct}%`;
+    }
+
+    // ----------------------------------------------------
+    //  Japanese Robust Keyword Extractor Engine (Pure JS)
+    // ----------------------------------------------------
+    function renderKeywordCloud() {
+      const container = document.getElementById("keyword-cloud-container");
+      container.innerHTML = "";
+
+      if (reflectionsList.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; color: var(--text-muted); width: 100%; margin-top: 60px;">
+            <p style="font-size: 0.9rem;">現在、十分な振り返りデータがないため、キーワードのマイニングを行えません。</p>
+          </div>`;
+        return;
+      }
+
+      const allTexts = reflectionsList.flatMap(r => [r.learned || "", r.nextTime || ""]);
+      const combinedText = allTexts.join(" ");
+
+      const wordPattern = /[\u4e00-\u9faf]{2,}|[\u30a0-\u30ff]{2,}|[a-zA-Z]{2,}/g;
+      const matches = combinedText.match(wordPattern) || [];
+
+      // Custom high-frequency Educational / Conversational Stopwords filter list
+      const stopwords = new Set([
+        "こと", "もの", "ため", "よう", "これ", "それ", "あれ", "のち", "とき", "そう",
+        "自分", "学習", "探究", "授業", "今日", "今回", "内容", "時間", "感じ", "考え", 
+        "発表", "作業", "進捗", "活動", "計画", "実行", "理解", "方法", "紹介", "準備",
+        "最後", "最初", "部分", "課題", "問題", "目標", "結果", "調査", "分析", "整理",
+        "作成", "構成", "修正", "確認", "実験", "確認", "検証", "対照", "比較", "議論",
+        "まとめ", "まとめる", "思う", "思った", "考える", "考えた", "行う", "行った",
+        "する", "した", "やる", "やった", "みる", "みた", "できる", "できた", "驚く",
+        "学ぶ", "学んだ", "知る", "知った", "調べる", "調べた", "応用", "参考", "理解度",
+        "理由", "難しさ", "重要", "重要性", "必要", "必要性", "実態", "状況", "背景",
+        "意識", "影響", "効果", "役割", "結果", "全体", "結果", "関係", "課題", "解決",
+        "取り組み", "メンバー", "グループ", "チーム", "作業", "データ", "アンケート",
+        "インタビュー", "調査", "報告", "スライド"
+      ]);
+
+      const freqMap = {};
+      matches.forEach(word => {
+        const cleanWord = word.trim().toLowerCase();
+        if (cleanWord && cleanWord.length >= 2 && !stopwords.has(cleanWord) && !/^\d+$/.test(cleanWord)) {
+          freqMap[cleanWord] = (freqMap[cleanWord] || 0) + 1;
+        }
+      });
+
+      const top10 = Object.entries(freqMap)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
+
+      if (top10.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; color: var(--text-muted); width: 100%; margin-top: 60px;">
+            <p style="font-size: 0.9rem;">よく使われる有用なキーワードがまだ見つかりません。</p>
+          </div>`;
+        return;
+      }
+
+      top10.forEach(([word, count], idx) => {
+        let rankClass = "tag-rank-other";
+        if (idx === 0) rankClass = "tag-rank-1";
+        else if (idx <= 2) rankClass = "tag-rank-2";
+        else if (idx <= 5) rankClass = "tag-rank-3";
+
+        const badge = document.createElement("span");
+        badge.className = `keyword-tag ${rankClass}`;
+        badge.innerHTML = `${word} <span class="tag-count">${count}回</span>`;
+        badge.title = `出現率: ${count}回`;
+        
+        badge.style.cursor = "pointer";
+        badge.onclick = () => {
+          document.getElementById("table-search").value = word;
+          handleTableSearch();
+        };
+
+        container.appendChild(badge);
+      });
+    }
+
+    // ----------------------------------------------------
+    //  Chart.js Distribution Visualizer
+    // ----------------------------------------------------
+    function renderDistributionChart() {
+      const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      reflectionsList.forEach(r => {
+        if (counts[r.understanding] !== undefined) {
+          counts[r.understanding]++;
+        }
+      });
+
+      const chartData = [counts[1], counts[2], counts[3], counts[4], counts[5]];
+
+      const ctx = document.getElementById("scoreDistributionChart").getContext("2d");
+      
+      if (scoreChartInstance) {
+        scoreChartInstance.destroy();
+      }
+
+      scoreChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['1 (低)', '2 (やや低)', '3 (普通)', '4 (やや高)', '5 (高)'],
+          datasets: [{
+            label: '生徒数 (人)',
+            data: chartData,
+            backgroundColor: [
+              'rgba(239, 68, 68, 0.7)',
+              'rgba(249, 115, 22, 0.7)',
+              'rgba(234, 179, 8, 0.7)',
+              'rgba(20, 184, 166, 0.7)',
+              'rgba(99, 102, 241, 0.8)'
+            ],
+            borderColor: [
+              '#ef4444',
+              '#f97316',
+              '#eab308',
+              '#14b8a6',
+              '#6366f1'
+            ],
+            borderWidth: 1.5,
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.9)',
+              titleFont: { family: 'Noto Sans JP', size: 12, weight: 'bold' },
+              bodyFont: { family: 'Noto Sans JP', size: 12 },
+              padding: 10,
+              cornerRadius: 6,
+              displayColors: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0,
+                font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' },
+                color: '#64748b'
+              },
+              grid: {
+                color: 'rgba(226, 232, 240, 0.6)'
+              }
+            },
+            x: {
+              ticks: {
+                font: { family: 'Noto Sans JP', size: 11, weight: 'bold' },
+                color: '#0f172a'
+              },
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ----------------------------------------------------
+    //  Comments List Table, Filter, Search & Pagination
+    // ----------------------------------------------------
+    function handleTableSearch() {
+      currentPage = 1;
+      applyFiltersAndSearch();
+    }
+
+    // Score filter action listener
+    function handleFilterChange() {
+      currentPage = 1;
+      applyFiltersAndSearch();
+    }
+
+    function applyFiltersAndSearch() {
+      const searchVal = document.getElementById("table-search").value.trim().toLowerCase();
+      const scoreFilter = document.getElementById("score-filter").value;
+
+      filteredList = [...reflectionsList];
+
+      if (scoreFilter !== "all") {
+        const targetScore = parseInt(scoreFilter);
+        filteredList = filteredList.filter(r => r.understanding === targetScore);
+      }
+
+      if (searchVal) {
+        filteredList = filteredList.filter(r => {
+          return (r.learned && r.learned.toLowerCase().includes(searchVal)) ||
+                 (r.nextTime && r.nextTime.toLowerCase().includes(searchVal));
+        });
+      }
+
+      renderTableRows();
+    }
+
+    function renderTableRows() {
+      const tbody = document.getElementById("comment-table-body");
+      const emptyState = document.getElementById("table-empty-state");
+      const paginationElement = document.getElementById("table-pagination");
+      
+      tbody.innerHTML = "";
+
+      const totalCount = filteredList.length;
+
+      if (totalCount === 0) {
+        emptyState.style.display = "block";
+        paginationElement.style.display = "none";
+        return;
+      }
+
+      emptyState.style.display = "none";
+      paginationElement.style.display = "flex";
+
+      const totalPages = Math.ceil(totalCount / itemsPerPage);
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIndex = (currentPage - 1) * itemsPerPage;
+      const endIndex = Math.min(startIndex + itemsPerPage, totalCount);
+
+      const paginatedList = filteredList.slice(startIndex, endIndex);
+
+      paginatedList.forEach(r => {
+        const tr = document.createElement("tr");
+
+        const dateObj = new Date(r.timestamp);
+        const yyyy = dateObj.getFullYear();
+        const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const dd = String(dateObj.getDate()).padStart(2, '0');
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const min = String(dateObj.getMinutes()).padStart(2, '0');
+        const dateFormatted = `${yyyy}/${mm}/${dd}\n${hh}:${min}`;
+
+        let starsStr = "";
+        for (let i = 1; i <= 5; i++) {
+          starsStr += i <= r.understanding ? "★" : "☆";
+        }
+
+        const searchVal = document.getElementById("table-search").value.trim();
+        let learnedText = escapeHTML(r.learned);
+        let nextText = escapeHTML(r.nextTime);
+
+        if (searchVal) {
+          const highlightPattern = new RegExp(`(${escapeRegExp(searchVal)})`, 'gi');
+          learnedText = learnedText.replace(highlightPattern, '<mark>$1</mark>');
+          nextText = nextText.replace(highlightPattern, '<mark>$1</mark>');
+        }
+
+        tr.innerHTML = `
+          <td class="td-date">${dateFormatted.replace('\n', '<br>')}</td>
+          <td>
+            <div class="td-score">${r.understanding}点</div>
+            <span class="comment-stars">${starsStr}</span>
+          </td>
+          <td>
+            <div class="comment-text-block">
+              <span class="table-comment-title learned">
+                <svg style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg>
+                学んだこと / 気づいたこと
+              </span>
+              <p>${learnedText}</p>
+            </div>
+            <div class="comment-text-block">
+              <span class="table-comment-title next">
+                <svg style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.64 8.38m6 .18a14.99 14.99 0 01-4.9 3.65m0 0a6 6 0 01-5.83-7.38m0 0a13.99 13.99 0 014.9-3.65m-4.9 3.65l-2.2 2.2m5.83 5.18l-2.2 2.2" /></svg>
+                次に試したいこと / 深めたいこと
+              </span>
+              <p>${nextText}</p>
+            </div>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("pagination-info").innerText = 
+        `${totalCount === 0 ? 0 : startIndex + 1} - ${endIndex}件を表示 (全 ${totalCount} 件中)`;
+
+      document.getElementById("btn-prev-page").disabled = currentPage === 1;
+      document.getElementById("btn-next-page").disabled = currentPage === totalPages;
+    }
+
+    function changePage(direction) {
+      currentPage += direction;
+      renderTableRows();
+    }
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function escapeRegExp(string) {
+      return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // ----------------------------------------------------
+    //  Action Bar: Demo Data, CSV Export & Clear Storage
+    // ----------------------------------------------------
+    function generateDemoData() {
+      if (reflectionsList.length > 0) {
+        if (!confirm("既存のデータを残したまま、デモ用の振り返りをさらに15件追加しますか？")) {
+          return;
+        }
+      }
+
+      const now = Date.now();
+      const randomizedDemo = DEMO_STORIES.map((item, idx) => {
+        const timeShiftMs = (idx * 3.5 * 3600 * 1000) + (Math.random() * 7200 * 1000); 
+        return {
+          id: "demo-" + (now - timeShiftMs) + "-" + Math.floor(Math.random() * 1000),
+          timestamp: new Date(now - timeShiftMs).toISOString(),
+          understanding: item.understanding,
+          learned: item.learned,
+          nextTime: item.nextTime
+        };
+      });
+
+      loadReflectionsFromStorage();
+      
+      reflectionsList = [...randomizedDemo, ...reflectionsList];
+      if (reflectionsList.length > 100) {
+        reflectionsList = reflectionsList.slice(0, 100);
+      }
+      
+      saveReflectionsToStorage();
+      refreshTeacherDashboard();
+
+      alert("デモ用のリアルな振り返りデータ（15件）を正常に流し込みました！ダッシュボードをお楽しみください。");
+    }
+
+    function exportDataToCSV() {
+      if (reflectionsList.length === 0) {
+        alert("エクスポートするための振り返りデータが蓄積されていません。");
+        return;
+      }
+
+      let csvContent = "提出日時,理解度スコア,学んだこと/気づいたこと,次に試したいこと/深めたいこと\r\n";
+
+      reflectionsList.forEach(r => {
+        const dateObj = new Date(r.timestamp);
+        const yyyy = dateObj.getFullYear();
+        const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const dd = String(dateObj.getDate()).padStart(2, '0');
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const min = String(dateObj.getMinutes()).padStart(2, '0');
+        const dateFormatted = `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+
+        const cleanLearned = `"${r.learned.replace(/"/g, '""')}"`;
+        const cleanNext = `"${r.nextTime.replace(/"/g, '""')}"`;
+
+        csvContent += `${dateFormatted},${r.understanding},${cleanLearned},${cleanNext}\r\n`;
+      });
+
+      // Construct file Blob with UTF-8 BOM
+      const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+      const blob = new Blob([bom, csvContent], { type: "text/csv;charset=utf-8;" });
+
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      
+      const now = new Date();
+      const fileDate = now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0');
+      
+      link.setAttribute("href", url);
+      link.setAttribute("download", `探究振り返りデータ_${fileDate}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Modal triggers for erasing localStorage
+    function showConfirmClearModal() {
+      document.getElementById("clear-confirm-modal").classList.add("show");
+    }
+
+    // hide dialog modal
+    function hideConfirmClearModal() {
+      document.getElementById("clear-confirm-modal").classList.remove("show");
+    }
+
+    function clearLocalStorageData() {
+      localStorage.removeItem(STORAGE_KEY);
+      reflectionsList = [];
+      
+      hideConfirmClearModal();
+      refreshTeacherDashboard();
+      
+      alert("localStorageのすべてのデータを完全に削除しました。");
+    }
+  </script>
+</body>
+</html>

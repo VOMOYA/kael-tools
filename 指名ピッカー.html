@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>指名ピッカー - クラスの発表者抽選ツール 🎯</title>
+  <!-- Google Fonts から丸みのある親しみやすい和文フォントをインポート -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #FFFDF0 0%, #FFF2D6 50%, #FFE8C5 100%);
+      --primary-color: #FF9F43;
+      --primary-hover: #FF8F23;
+      --primary-gradient: linear-gradient(135deg, #FFB03A 0%, #FF6F3D 100%);
+      --primary-shadow: 0 8px 25px rgba(255, 111, 61, 0.35);
+      --accent-color: #FF5252;
+      --text-main: #5D4037; /* 温かみのあるダークブラウン */
+      --text-sub: #8D6E63;
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(255, 255, 255, 0.6);
+      --inner-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+      --transition-normal: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Zen Maru Gothic', 'Outfit', sans-serif;
+      background: var(--bg-gradient);
+      background-size: 200% 200%;
+      animation: bgAnimation 15s ease infinite;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    @keyframes bgAnimation {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* ヘッダーデザイン */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 2rem;
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 4px 20px rgba(93, 64, 55, 0.03);
+      z-index: 10;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .logo-icon {
+      font-size: 2.2rem;
+      animation: spinTarget 6s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spinTarget {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--text-main);
+      letter-spacing: 0.05em;
+      text-shadow: 1px 1px 0px white;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* アプリメインエリア */
+    .app-container {
+      display: flex;
+      flex: 1;
+      padding: 2rem;
+      gap: 2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* メイン抽選エリア */
+    .main-panel {
+      flex: 1.8;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 550px;
+      position: relative;
+    }
+
+    /* 抽選表示カード */
+    .roulette-card {
+      width: 100%;
+      max-width: 750px;
+      background: var(--card-bg);
+      border: 3px solid var(--card-border);
+      border-radius: 36px;
+      padding: 4rem 2rem;
+      box-shadow: 0 20px 50px rgba(93, 64, 55, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      transition: var(--transition-normal);
+      aspect-ratio: 1.6 / 1;
+    }
+
+    .roulette-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: var(--primary-gradient);
+    }
+
+    /* 状態表示ラベル */
+    .status-badge {
+      background: #FFEAA7;
+      color: #E67E22;
+      padding: 0.5rem 1.5rem;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 2rem;
+      border: 2px solid rgba(230, 126, 34, 0.15);
+      box-shadow: 0 4px 10px rgba(230, 126, 34, 0.05);
+      letter-spacing: 0.1em;
+    }
+
+    /* メイン名前表示 */
+    .name-display-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 1rem;
+    }
+
+    .name-display {
+      font-size: clamp(3.2rem, 9.5vw, 6.8rem);
+      font-weight: 900;
+      line-height: 1.2;
+      word-wrap: break-word;
+      word-break: break-all;
+      color: var(--text-main);
+      text-shadow: 2px 2px 0px #FFF, 4px 4px 0px rgba(93, 64, 55, 0.06);
+      transition: transform 0.1s ease-out;
+      user-select: none;
+    }
+
+    .name-display.roulette-active {
+      animation: wiggle 0.08s infinite alternate;
+      color: #FF6F3D;
+    }
+
+    .name-display.winner-active {
+      animation: popOpen 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      color: #D35400;
+      text-shadow: 3px 3px 0px #FFF, 6px 6px 15px rgba(255, 111, 61, 0.25);
+    }
+
+    @keyframes wiggle {
+      0% { transform: rotate(-1.5deg) scale(0.98); }
+      100% { transform: rotate(1.5deg) scale(1.02); }
+    }
+
+    @keyframes popOpen {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ガラガラボタン */
+    .btn-roulette {
+      background: var(--primary-gradient);
+      color: white;
+      border: none;
+      padding: 1.4rem 4rem;
+      font-size: 2.2rem;
+      font-weight: 900;
+      border-radius: 100px;
+      cursor: pointer;
+      box-shadow: var(--primary-shadow);
+      transition: var(--transition-normal);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      outline: none;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      margin-top: 3rem;
+      border-bottom: 5px solid #D35400;
+    }
+
+    .btn-roulette:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(255, 111, 61, 0.45);
+      background: linear-gradient(135deg, #FFBA4D 0%, #FF7847 100%);
+    }
+
+    .btn-roulette:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+      box-shadow: 0 4px 10px rgba(255, 111, 61, 0.3);
+    }
+
+    .btn-roulette:disabled {
+      background: #D7CCC8;
+      border-bottom-color: #BCAAA4;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+      opacity: 0.7;
+    }
+
+    .btn-roulette .btn-icon {
+      font-size: 2.5rem;
+      animation: shake 1.5s ease infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg); }
+      10%, 30% { transform: rotate(-10deg); }
+      20%, 40% { transform: rotate(10deg); }
+      50% { transform: rotate(0deg); }
+    }
+
+    /* 設定サイドパネル */
+    .sidebar-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      max-width: 480px;
+      min-width: 320px;
+      transition: var(--transition-normal);
+    }
+
+    .sidebar-card {
+      background: var(--card-bg);
+      border: 3px solid var(--card-border);
+      border-radius: 28px;
+      padding: 1.8rem;
+      box-shadow: 0 10px 30px rgba(93, 64, 55, 0.05);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-card h2 {
+      font-size: 1.3rem;
+      font-weight: 900;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 2px dashed rgba(93, 64, 55, 0.15);
+      padding-bottom: 0.5rem;
+    }
+
+    /* 名簿テキストエリア */
+    .roster-area-container {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    textarea.roster-textarea {
+      width: 100%;
+      height: 180px;
+      border-radius: 18px;
+      border: 2px solid #E0D4C3;
+      background: #FFFAF2;
+      padding: 1rem;
+      font-family: inherit;
+      font-size: 1.1rem;
+      color: var(--text-main);
+      resize: vertical;
+      line-height: 1.6;
+      transition: var(--transition-normal);
+      box-shadow: var(--inner-shadow);
+      outline: none;
+    }
+
+    textarea.roster-textarea:focus {
+      border-color: #FFB366;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 4px rgba(255, 179, 102, 0.2), var(--inner-shadow);
+    }
+
+    /* 進捗進捗メーター */
+    .progress-info {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .progress-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .progress-bar-container {
+      height: 14px;
+      background: #EFEBE9;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #FFB03A, #FF7847);
+      border-radius: 10px;
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.175, 0.885, 0.32, 1);
+    }
+
+    /* 履歴エリア */
+    .history-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-height: 400px;
+    }
+
+    .history-list-wrapper {
+      overflow-y: auto;
+      flex: 1;
+      margin-top: 0.5rem;
+      padding-right: 0.3rem;
+    }
+
+    /* スクロールバーのカスタム化 */
+    .history-list-wrapper::-webkit-scrollbar,
+    textarea.roster-textarea::-webkit-scrollbar {
+      width: 8px;
+    }
+    .history-list-wrapper::-webkit-scrollbar-track,
+    textarea.roster-textarea::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.03);
+      border-radius: 10px;
+    }
+    .history-list-wrapper::-webkit-scrollbar-thumb,
+    textarea.roster-textarea::-webkit-scrollbar-thumb {
+      background: #D7CCC8;
+      border-radius: 10px;
+    }
+    .history-list-wrapper::-webkit-scrollbar-thumb:hover,
+    textarea.roster-textarea::-webkit-scrollbar-thumb:hover {
+      background: #BCAAA4;
+    }
+
+    .history-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      padding: 0.2rem;
+    }
+
+    .history-tag {
+      background: #EFEBE9;
+      color: #795548;
+      padding: 0.4rem 0.9rem;
+      border-radius: 50px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: 1px solid rgba(0,0,0,0.05);
+      animation: popIn 0.3s ease forwards;
+      cursor: pointer;
+      user-select: none;
+      transition: var(--transition-normal);
+    }
+
+    .history-tag:hover {
+      background: #FFEBEE;
+      color: var(--accent-color);
+      border-color: rgba(255, 82, 82, 0.2);
+      text-decoration: line-through;
+    }
+
+    .history-tag::after {
+      content: '✕';
+      font-size: 0.75rem;
+      opacity: 0.6;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .history-empty {
+      color: var(--text-sub);
+      font-size: 0.95rem;
+      text-align: center;
+      margin-top: 2rem;
+      font-style: italic;
+    }
+
+    /* ボタン類 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      border: none;
+      transition: var(--transition-normal);
+      font-family: inherit;
+    }
+
+    .btn-secondary {
+      background: #FFF3E0;
+      color: #E67E22;
+      border: 2px solid #FFE0B2;
+    }
+
+    .btn-secondary:hover {
+      background: #FFE0B2;
+      color: #D35400;
+    }
+
+    .btn-danger {
+      background: #FFF1F0;
+      color: #D32F2F;
+      border: 2px solid #FFCDD2;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .btn-danger:hover {
+      background: #FFCDD2;
+      color: #C62828;
+    }
+
+    .btn-icon-only {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 1.4rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: white;
+      border: 2px solid #FFE0B2;
+      color: #E67E22;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+    }
+
+    .btn-icon-only:hover {
+      background: #FFF3E0;
+      transform: scale(1.05);
+    }
+
+    .btn-icon-only.active {
+      background: #FFE0B2;
+      color: #D35400;
+    }
+
+    /* 全画面シアターモード用レイアウト */
+    body.theater-mode-active header {
+      background: transparent;
+      border-bottom: none;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    
+    body.theater-mode-active header * {
+      pointer-events: auto;
+    }
+
+    body.theater-mode-active .app-container {
+      padding: 1rem;
+      max-width: 100%;
+      height: calc(100vh - 90px);
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.theater-mode-active .sidebar-panel {
+      transform: translateX(120%);
+      width: 0;
+      max-width: 0;
+      min-width: 0;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.theater-mode-active .main-panel {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      justify-content: center;
+    }
+
+    body.theater-mode-active .roulette-card {
+      max-width: 95%;
+      width: 1000px;
+      height: 70vh;
+      max-height: 600px;
+      padding: 4rem;
+      border-radius: 48px;
+      box-shadow: 0 30px 70px rgba(93, 64, 55, 0.15);
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    body.theater-mode-active .btn-roulette {
+      padding: 1.8rem 5rem;
+      font-size: 2.6rem;
+      margin-top: 2rem;
+    }
+
+    /* 紙吹雪用のフルスクリーンキャンバス */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* フッター */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      background: rgba(255, 255, 255, 0.2);
+      border-top: 1px solid rgba(255, 255, 255, 0.3);
+      z-index: 10;
+    }
+
+    footer a {
+      color: #E67E22;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    /* スマホ・タブレット表示対応 */
+    @media (max-width: 1024px) {
+      .app-container {
+        flex-direction: column;
+        padding: 1rem;
+      }
+      .main-panel {
+        min-height: 400px;
+      }
+      .sidebar-panel {
+        max-width: 100%;
+        width: 100%;
+      }
+      .roulette-card {
+        aspect-ratio: auto;
+        padding: 3rem 1.5rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 1.4rem;
+      }
+      .logo-icon {
+        font-size: 1.8rem;
+      }
+      .btn-roulette {
+        font-size: 1.6rem;
+        padding: 1rem 2.5rem;
+        margin-top: 1.5rem;
+      }
+      .btn-roulette .btn-icon {
+        font-size: 1.8rem;
+      }
+      .roulette-card {
+        padding: 2rem 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 紙吹雪エフェクト用キャンバス -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ヘッダー -->
+  <header>
+    <div class="logo-container">
+      <span class="logo-icon">🎯</span>
+      <h1>指名ピッカー</h1>
+    </div>
+    <div class="header-controls">
+      <!-- ミュートボタン -->
+      <button id="sound-btn" class="btn-icon-only" title="音声切り替え" aria-label="音声のミュート切り替え">🔊</button>
+      <!-- シアターモード切替ボタン -->
+      <button id="theater-btn" class="btn btn-secondary" title="全画面表示と通常表示を切り替えます">
+        <span>📺 シアターモード</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="app-container">
+    
+    <!-- 抽選画面パネル -->
+    <section class="main-panel">
+      <div class="roulette-card" id="card-element">
+        <div class="status-badge" id="status-badge">発表者をえらぶよ！</div>
+        
+        <div class="name-display-container">
+          <div class="name-display" id="display-name">
+            スタート！
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-roulette" id="roulette-btn" title="ランダムで抽選を開始します">
+        <span class="btn-icon">🎲</span>
+        <span class="btn-text">ガラガラ！</span>
+      </button>
+    </section>
+
+    <!-- 設定・名簿管理パネル（シアターモードで隠れる） -->
+    <section class="sidebar-panel" id="sidebar">
+      
+      <!-- 名簿入力カード -->
+      <div class="sidebar-card">
+        <h2><span>✏️</span>名簿の登録</h2>
+        <div class="roster-area-container">
+          <textarea class="roster-textarea" id="roster-input" placeholder="ここに1行に1人ずつ名前を入力してください。&#10;例:&#10;さとう たろう&#10;すずき はなこ&#10;たなか じろう"></textarea>
+        </div>
+        
+        <!-- 進捗統計 -->
+        <div class="progress-info">
+          <div class="progress-stats">
+            <span id="total-count-lbl">登録: 0人</span>
+            <span id="remaining-count-lbl">残り: 0人</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progress-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 履歴表示カード -->
+      <div class="sidebar-card history-card">
+        <h2><span>📋</span>すでに選ばれた人</h2>
+        <div class="history-list-wrapper">
+          <div class="history-tags" id="history-list">
+            <!-- 履歴がここに動的追加される -->
+          </div>
+          <div class="history-empty" id="history-empty">まだだれも選ばれていません</div>
+        </div>
+        
+        <!-- リセットボタン -->
+        <button class="btn btn-danger" id="reset-btn" title="選ばれた履歴をすべてリセットし、最初からやり直します">
+          <span>🔄</span> 抽選順をリセットする
+        </button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- フッター -->
+  <footer>
+    <p>© 2026 指名ピッカー | 小中学校の授業を楽しくする公平な指名ツール</p>
+  </footer>
+
+  <script>
+    // ==========================================
+    // 1. 効果音管理クラス (Web Audio API Synthesizer)
+    // ==========================================
+    class SoundManager {
+      constructor() {
+        this.ctx = null;
+        this.isMuted = false;
+      }
+
+      init() {
+        if (this.ctx) return;
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        } catch (e) {
+          console.warn("Web Audio API is not supported in this browser.");
+        }
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        return this.isMuted;
+      }
+
+      // 名前が切り替わるときの小気味よいピッチのクリック音
+      playTick(freq = 600) {
+        if (this.isMuted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        // ブラウザの自動再生ポリシー対策で、コンテキストが中断されている場合は再開する
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        // クイックなピッチ降下でメカニカルなクリック感を演出
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.04);
+
+        gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.04);
+
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.05);
+      }
+
+      // 決定時のファンファーレ音
+      playFanfare() {
+        if (this.isMuted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+
+        const now = this.ctx.currentTime;
+
+        const playNote = (freq, startOffset, duration, type = 'triangle', volume = 0.08) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          // 微細なビブラートでシンセ感を向上
+          osc.frequency.linearRampToValueAtTime(freq + 4, now + startOffset + duration);
+
+          gain.gain.setValueAtTime(0, now + startOffset);
+          gain.gain.linearRampToValueAtTime(volume, now + startOffset + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + duration + 0.05);
+        };
+
+        // 心地よいレトロゲーム風のC和音（ド・ミ・ソ・ド）
+        playNote(261.63, 0.0, 0.15);  // C4 (ド)
+        playNote(329.63, 0.12, 0.15); // E4 (ミ)
+        playNote(392.00, 0.24, 0.15); // G4 (ソ)
+        
+        // 当選確定の瞬間 (厚みを持たせるための3重和音)
+        playNote(523.25, 0.36, 0.7, 'triangle', 0.06); // C5 (ド・高)
+        playNote(659.25, 0.36, 0.7, 'triangle', 0.05); // E5 (ミ・高)
+        playNote(783.99, 0.36, 0.7, 'sine', 0.05);     // G5 (ソ・高)
+      }
+    }
+
+    const sound = new SoundManager();
+
+    // ==========================================
+    // 2. キャンバス紙吹雪 (Confetti Animation)
+    // ==========================================
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let confettiArray = [];
+    let isConfettiActive = false;
+    let confettiTimer = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class ConfettiParticle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * -canvas.height - 20;
+        this.size = Math.random() * 8 + 6;
+        this.color = this.getRandomColor();
+        this.speedX = Math.random() * 4 - 2;
+        this.speedY = Math.random() * 5 + 4;
+        this.rotation = Math.random() * 360;
+        this.rotationSpeed = Math.random() * 4 - 2;
+        this.opacity = 1;
+        this.fadeSpeed = Math.random() * 0.005 + 0.003;
+      }
+
+      getRandomColor() {
+        // 子供たちが喜ぶ温かく明るいポップなカラー
+        const colors = [
+          '#FF9F43', // オレンジ
+          '#FFC048', // イエロー
+          '#FF5E57', // レッドピンク
+          '#1DD1A1', // エメラルド
+          '#54A0FF', // スカイブルー
+          '#5F27CD', // パープル
+          '#FF9FF3'  // ピンク
+        ];
+        return colors[Math.floor(Math.random() * colors.length)];
+      }
+
+      update() {
+        this.y += this.speedY;
+        this.x += this.speedX + Math.sin(this.y / 30) * 0.5; // ひらひら感
+        this.rotation += this.rotationSpeed;
+        if (this.y > canvas.height) {
+          // 下端に達したら上から再生成
+          this.y = -20;
+          this.x = Math.random() * canvas.width;
+          this.opacity = 1;
+        }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation * Math.PI / 180);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = this.opacity;
+        
+        // 四角形または円形を描画
+        if (this.size % 2 === 0) {
+          ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size * 0.6);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function startConfetti() {
+      confettiArray = [];
+      for (let i = 0; i < 110; i++) {
+        confettiArray.push(new ConfettiParticle());
+      }
+      isConfettiActive = true;
+      
+      if (confettiTimer) clearTimeout(confettiTimer);
+      // 4.5秒後に紙吹雪のフェードアウトを開始
+      confettiTimer = setTimeout(() => {
+        isConfettiActive = false;
+      }, 4500);
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      if (isConfettiActive || confettiArray.length > 0) {
+        for (let i = confettiArray.length - 1; i >= 0; i--) {
+          const p = confettiArray[i];
+          p.update();
+          p.draw();
+          
+          // アクティブでない場合はフェードアウトさせ、不透明度が0になったら削除
+          if (!isConfettiActive) {
+            p.opacity -= p.fadeSpeed;
+            if (p.opacity <= 0) {
+              confettiArray.splice(i, 1);
+            }
+          }
+        }
+      }
+      requestAnimationFrame(animateConfetti);
+    }
+    // 紙吹雪のアニメーションループを開始
+    animateConfetti();
+
+
+    // ==========================================
+    // 3. メインアプリケーションロジック
+    // ==========================================
+    
+    // デフォルトの名簿（初回起動用）
+    const DEFAULT_ROSTER = `あおき れん
+いしだ ゆな
+うえの はると
+おおた 美咲
+かすや ゆうと
+さとう しおり
+すずき たいち
+たなか ひまり
+なかむら はるき
+わたなべ さくら`;
+
+    // アプリの状態
+    let state = {
+      roster: [],        // 全名簿
+      selected: [],      // すでに選ばれた人
+      remaining: [],     // まだ選ばれていない人
+      isSpinning: false  // 抽選中フラグ
+    };
+
+    // DOM要素の取得
+    const rosterTextarea = document.getElementById('roster-input');
+    const totalCountLbl = document.getElementById('total-count-lbl');
+    const remainingCountLbl = document.getElementById('remaining-count-lbl');
+    const progressBarFill = document.getElementById('progress-bar-fill');
+    const historyList = document.getElementById('history-list');
+    const historyEmpty = document.getElementById('history-empty');
+    const displayName = document.getElementById('display-name');
+    const rouletteBtn = document.getElementById('roulette-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const statusBadge = document.getElementById('status-badge');
+    const soundBtn = document.getElementById('sound-btn');
+    const theaterBtn = document.getElementById('theater-btn');
+    const sidebarElement = document.getElementById('sidebar');
+    const cardElement = document.getElementById('card-element');
+
+    // 1. ローカルストレージからデータを読み込む
+    function loadData() {
+      const savedRosterText = localStorage.getItem('picker_roster');
+      const savedSelectedText = localStorage.getItem('picker_selected');
+
+      if (savedRosterText !== null) {
+        rosterTextarea.value = savedRosterText;
+      } else {
+        rosterTextarea.value = DEFAULT_ROSTER;
+      }
+
+      if (savedSelectedText !== null) {
+        try {
+          state.selected = JSON.parse(savedSelectedText);
+        } catch (e) {
+          state.selected = [];
+        }
+      } else {
+        state.selected = [];
+      }
+
+      updateRosterFromTextarea();
+    }
+
+    // 2. データをローカルストレージへ保存する
+    function saveData() {
+      localStorage.setItem('picker_roster', rosterTextarea.value);
+      localStorage.setItem('picker_selected', JSON.stringify(state.selected));
+    }
+
+    // 3. テキストエリアの入力から内部データを同期・更新
+    function updateRosterFromTextarea() {
+      const text = rosterTextarea.value;
+      
+      // 改行で分割し、前後の不要な空白をトリム、空行を除外して配列化
+      state.roster = text.split('\n')
+        .map(name => name.trim())
+        .filter(name => name !== '');
+
+      // 整合性を保つため、名簿に存在しない選出者を履歴から取り除く
+      state.selected = state.selected.filter(name => state.roster.includes(name));
+
+      // まだ選ばれていない残りメンバーを割り出し
+      state.remaining = state.roster.filter(name => !state.selected.includes(name));
+
+      updateUI();
+    }
+
+    // 4. UI全体の更新
+    function updateUI() {
+      const total = state.roster.length;
+      const remaining = state.remaining.length;
+      const selected = state.selected.length;
+
+      // 統計ラベル更新
+      totalCountLbl.textContent = `登録: ${total}人`;
+      remainingCountLbl.textContent = `残り: ${remaining}人 / 済: ${selected}人`;
+
+      // プログレスバーの更新 (0除算回避)
+      const percent = total > 0 ? (selected / total) * 100 : 0;
+      progressBarFill.style.width = `${percent}%`;
+
+      // 履歴リストの更新
+      historyList.innerHTML = '';
+      if (state.selected.length === 0) {
+        historyEmpty.style.display = 'block';
+      } else {
+        historyEmpty.style.display = 'none';
+        
+        // 直近に選ばれた人が先頭（上）に来るように順序を逆転させて描画
+        [...state.selected].reverse().forEach(name => {
+          const tag = document.createElement('div');
+          tag.className = 'history-tag';
+          tag.textContent = name;
+          tag.title = 'クリックすると抽選対象に戻します';
+          tag.addEventListener('click', () => {
+            returnToPool(name);
+          });
+          historyList.appendChild(tag);
+        });
+      }
+
+      // 名簿状況に応じたメイン画面の状態切り替え
+      if (state.isSpinning) {
+        // ガラガラ中は更新しない
+        return;
+      }
+
+      if (total === 0) {
+        displayName.textContent = '名簿を入力してね ✏️';
+        displayName.style.fontSize = '3.5rem';
+        statusBadge.textContent = '準備中';
+        rouletteBtn.disabled = true;
+      } else if (remaining === 0) {
+        displayName.textContent = '全員が選ばれました！ 🎉';
+        displayName.style.fontSize = '3.8rem';
+        statusBadge.textContent = '大成功！';
+        rouletteBtn.disabled = true;
+      } else {
+        // 通常待機中
+        if (state.selected.length === 0) {
+          displayName.textContent = 'スタート！ 🚀';
+        } else {
+          // 直近の選ばれた人を画面に残しておく
+          const lastWinner = state.selected[state.selected.length - 1];
+          displayName.textContent = lastWinner;
+          adjustFontSizeForName(lastWinner);
+        }
+        statusBadge.textContent = `残り ${remaining}人 / ${total}人`;
+        rouletteBtn.disabled = false;
+      }
+    }
+
+    // 文字の長さによって名前表示のフォントサイズを自動調整
+    function adjustFontSizeForName(name) {
+      const len = name.length;
+      let size;
+      if (len <= 4) {
+        size = 'clamp(4.2rem, 12vw, 6.8rem)';
+      } else if (len <= 7) {
+        size = 'clamp(3.2rem, 9vw, 5.5rem)';
+      } else if (len <= 11) {
+        size = 'clamp(2.5rem, 7vw, 4.2rem)';
+      } else {
+        size = 'clamp(2.0rem, 5vw, 3.2rem)';
+      }
+      displayName.style.fontSize = size;
+    }
+
+    // 5. 履歴の個別削除 (未選出プールへ戻す)
+    function returnToPool(name) {
+      if (state.isSpinning) return;
+      
+      state.selected = state.selected.filter(item => item !== name);
+      saveData();
+      updateRosterFromTextarea();
+      
+      // 効果音を軽くピピッっと鳴らす
+      sound.playTick(800);
+    }
+
+    // 6. 抽選処理 (ドラムロール & 演出)
+    function runRoulette() {
+      if (state.isSpinning || state.remaining.length === 0) return;
+
+      // 音源初期化 (自動再生ポリシー解除用)
+      sound.init();
+
+      state.isSpinning = true;
+      rouletteBtn.disabled = true;
+      resetBtn.disabled = true;
+      rosterTextarea.disabled = true;
+
+      statusBadge.textContent = 'ガラガラ〜〜〜！ ⚡️';
+      displayName.className = 'name-display roulette-active';
+
+      // 抽選演出の設定
+      const duration = 2000; // 合計演出時間 2.0秒
+      const startTime = performance.now();
+      
+      // 指名候補メンバー
+      const pool = [...state.remaining];
+      
+      // シャッフル用イージング (後半徐々に間隔を広げて緊張感を演出)
+      let timerId = null;
+      let speed = 40; // 初期シャッフルスピード (ms)
+
+      function spinStep() {
+        const elapsed = performance.now() - startTime;
+        
+        // ランダムに名前を選んで仮表示
+        const randomIndex = Math.floor(Math.random() * pool.length);
+        const tempName = pool[randomIndex];
+        displayName.textContent = tempName;
+        adjustFontSizeForName(tempName);
+
+        // Tick音を鳴らす (ピッチはランダム仮名前の文字数にわずかに応じて変化させ、アナログ感を出す)
+        sound.playTick(500 + (tempName.length * 40));
+
+        if (elapsed < duration) {
+          // 残り時間に応じて徐々にイージングスピードを遅らせる
+          const progress = elapsed / duration;
+          if (progress > 0.85) {
+            speed = 220; // 最終減速
+          } else if (progress > 0.65) {
+            speed = 120; // 減速中
+          } else if (progress > 0.4) {
+            speed = 75;  // 中速
+          }
+          
+          timerId = setTimeout(spinStep, speed);
+        } else {
+          // 演出終了、当選決定！
+          finalizeRoulette(pool);
+        }
+      }
+
+      // シャッフル開始
+      spinStep();
+    }
+
+    // 7. 当選者の確定・演出
+    function finalizeRoulette(pool) {
+      // 最終決定者をランダム抽出
+      const winnerIndex = Math.floor(Math.random() * pool.length);
+      const winner = pool[winnerIndex];
+
+      // 状態を更新
+      state.selected.push(winner);
+      state.remaining = state.remaining.filter(name => name !== winner);
+
+      // UIを更新（表示名確定）
+      displayName.className = 'name-display winner-active';
+      displayName.textContent = winner;
+      adjustFontSizeForName(winner);
+      statusBadge.textContent = 'おめでとう！ 🎉';
+
+      // 保存
+      saveData();
+
+      // ファンファーレと紙吹雪の発生
+      sound.playFanfare();
+      startConfetti();
+
+      // 演出完了後のボタン復帰
+      setTimeout(() => {
+        state.isSpinning = false;
+        resetBtn.disabled = false;
+        rosterTextarea.disabled = false;
+        updateRosterFromTextarea(); // リストや進行状況メーターを最新へ
+      }, 1500);
+    }
+
+    // 8. 抽選履歴の全リセット
+    function resetHistory() {
+      if (state.isSpinning) return;
+      if (confirm('抽選順をリセットして最初からやり直しますか？')) {
+        state.selected = [];
+        saveData();
+        updateRosterFromTextarea();
+        sound.playTick(450);
+      }
+    }
+
+
+    // ==========================================
+    // 4. イベントリスナーとUI操作設定
+    // ==========================================
+
+    // ガラガラボタン
+    rouletteBtn.addEventListener('click', runRoulette);
+
+    // リセットボタン
+    resetBtn.addEventListener('click', resetHistory);
+
+    // テキストエリアの変更監視
+    rosterTextarea.addEventListener('input', () => {
+      updateRosterFromTextarea();
+      saveData();
+    });
+
+    // 音声ミュートボタン
+    soundBtn.addEventListener('click', () => {
+      const isMuted = sound.toggleMute();
+      if (isMuted) {
+        soundBtn.textContent = '🔇';
+        soundBtn.classList.add('active');
+        soundBtn.title = '音を出す';
+      } else {
+        soundBtn.textContent = '🔊';
+        soundBtn.classList.remove('active');
+        soundBtn.title = '音を消す';
+        // テスト用軽く音をならす
+        sound.playTick(700);
+      }
+    });
+
+    // 全画面シアターモード切り替え
+    theaterBtn.addEventListener('click', () => {
+      const isTheater = document.body.classList.toggle('theater-mode-active');
+      if (isTheater) {
+        theaterBtn.innerHTML = '⚙️ 設定を表示する';
+        theaterBtn.className = 'btn btn-secondary active';
+      } else {
+        theaterBtn.innerHTML = '📺 シアターモード';
+        theaterBtn.className = 'btn btn-secondary';
+      }
+      
+      // シアター切り替え時も紙吹雪をリサイズ対応させる
+      setTimeout(resizeCanvas, 150);
+    });
+
+    // ページのロード完了時の開始
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+    });
+  </script>
+</body>
+</html>

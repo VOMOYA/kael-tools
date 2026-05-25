@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>割合まるわかり｜5年生算数</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg: #FFF9F0;
+    --ink: #2B3441;
+    --orange: #FF8A4C;
+    --pink: #FF6B9D;
+    --blue: #4FC3F7;
+    --green: #66BB6A;
+    --yellow: #FFD54F;
+    --purple: #B39DDB;
+  }
+  html, body { font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #FFE0CC 0%, transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, #D6EFFF 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  ruby rt { font-size: 0.55em; font-weight: 500; color: #7a8597; }
+  body.no-furigana ruby rt { display: none; }
+
+  .tab-btn { transition: all .15s ease; }
+  .tab-btn.active {
+    background: white;
+    box-shadow: 0 6px 16px rgba(0,0,0,.08);
+    transform: translateY(-2px);
+  }
+  .card {
+    background: white;
+    border-radius: 24px;
+    box-shadow: 0 10px 30px rgba(43, 52, 65, .06);
+  }
+  .pill {
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-weight: 700;
+    display: inline-block;
+  }
+  .grid100 {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    max-width: 360px;
+    background: #F1F4F8;
+    padding: 6px;
+    border-radius: 14px;
+  }
+  .cell {
+    background: white;
+    border-radius: 4px;
+    transition: background .15s, transform .15s;
+  }
+  .cell.on {
+    background: var(--orange);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.05);
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #FFD2B3, #FFB58A);
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 32px; height: 32px;
+    background: white;
+    border: 4px solid var(--orange);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,.15);
+  }
+  .pop-in { animation: pop .35s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pop { 0% { transform: scale(.6); opacity:0 } 100% { transform: scale(1); opacity:1 } }
+  .shake { animation: shake .35s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .bigmode .text-base { font-size: 1.25rem; }
+  .bigmode h1 { font-size: 3.5rem !important; }
+  .bigmode .card { padding: 2rem !important; }
+  .bigmode .nums { font-size: 5rem !important; }
+
+  .triangle-formula {
+    width: 220px; height: 200px; position: relative;
+  }
+  .triangle-formula svg { width: 100%; height: 100%; }
+  .tri-label {
+    position: absolute; font-weight: 900; font-size: 1.4rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .star { display: inline-block; transform-origin: center; }
+  .star.earn { animation: starpop .6s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes starpop {
+    0% { transform: scale(0) rotate(-180deg); opacity: 0 }
+    60% { transform: scale(1.4) rotate(20deg); opacity: 1 }
+    100% { transform: scale(1) rotate(0); opacity: 1 }
+  }
+  .btn {
+    border-radius: 16px;
+    padding: 12px 20px;
+    font-weight: 800;
+    transition: transform .1s, box-shadow .15s;
+    box-shadow: 0 4px 0 rgba(0,0,0,.08);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.08); }
+  .btn-primary { background: var(--orange); color: white; }
+  .btn-ghost   { background: #F1F4F8; color: var(--ink); }
+  .btn-green   { background: var(--green); color: white; }
+  .btn-blue    { background: var(--blue); color: white; }
+  .btn-pink    { background: var(--pink); color: white; }
+
+  .answer-input {
+    border: 3px solid #E1E7EE;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 1.6rem;
+    font-weight: 800;
+    text-align: center;
+    width: 120px;
+    background: #FAFCFF;
+  }
+  .answer-input:focus { outline: none; border-color: var(--orange); background: white; }
+
+  .barbg { background: #EEF2F7; border-radius: 12px; overflow: hidden; height: 44px; position: relative; }
+  .barfg { height: 100%; background: linear-gradient(90deg, #FFB58A, #FF8A4C); border-radius: 12px; transition: width .25s ease; }
+
+  .legend-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:#F1F4F8; font-weight:700; font-size:.85rem; }
+  .legend-dot { width:14px; height:14px; border-radius:4px; }
+
+  details.hint summary { cursor: pointer; font-weight: 800; color: #5c6573; }
+  details.hint[open] summary { color: var(--orange); }
+
+  .toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--green); color: white; padding: 16px 28px; border-radius: 999px;
+    font-weight: 800; font-size: 1.3rem; box-shadow: 0 10px 30px rgba(0,0,0,.15);
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.bad { background: #EF5350; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- ====== HEADER ====== -->
+<header class="max-w-6xl mx-auto px-4 pt-6 pb-2">
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <div class="flex items-center gap-3">
+      <div class="text-4xl">🍰</div>
+      <h1 class="text-3xl md:text-4xl font-black tracking-tight">
+        <ruby>割合<rt>わりあい</rt></ruby>まるわかり
+      </h1>
+      <span class="pill bg-yellow-200 text-yellow-900 text-sm">5<ruby>年生<rt>ねんせい</rt></ruby><ruby>算数<rt>さんすう</rt></ruby></span>
+    </div>
+    <div class="flex items-center gap-2 text-sm">
+      <button id="toggleFurigana" class="btn btn-ghost text-sm">ふりがな ON</button>
+      <button id="toggleBig" class="btn btn-ghost text-sm">大きく</button>
+      <button id="toggleFull" class="btn btn-ghost text-sm">全画面</button>
+      <div class="pill bg-pink-100 text-pink-700">⭐ <span id="starCount">0</span></div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <nav class="mt-5 flex flex-wrap gap-2 bg-[#EEF2F7] p-2 rounded-3xl">
+    <button data-tab="1" class="tab-btn active flex-1 min-w-[140px] py-3 rounded-2xl font-black">① わりあいって<ruby>何<rt>なに</rt></ruby>？</button>
+    <button data-tab="2" class="tab-btn flex-1 min-w-[140px] py-3 rounded-2xl font-black">② ％と<ruby>歩合<rt>ぶあい</rt></ruby></button>
+    <button data-tab="3" class="tab-btn flex-1 min-w-[140px] py-3 rounded-2xl font-black">③ <ruby>文章題<rt>ぶんしょうだい</rt></ruby></button>
+    <button data-tab="4" class="tab-btn flex-1 min-w-[140px] py-3 rounded-2xl font-black">④ グラフ</button>
+  </nav>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-6">
+
+  <!-- ============================================== -->
+  <!-- TAB 1: わりあいって何？                          -->
+  <!-- ============================================== -->
+  <section id="tab1" class="tab-pane">
+    <div class="card p-6 md:p-8">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="text-3xl">🎯</div>
+        <div>
+          <h2 class="text-2xl font-black">わりあいって、<ruby>何<rt>なに</rt></ruby>のこと？</h2>
+          <p class="text-gray-600 mt-1">「もとにする<ruby>量<rt>りょう</rt></ruby>」を <b>1</b>（または100%）としたとき、「くらべる<ruby>量<rt>りょう</rt></ruby>」がどれくらいか、を <b>わりあい</b> っていうよ。</p>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 mt-4">
+        <!-- LEFT: sliders -->
+        <div>
+          <div class="bg-[#FFF4E6] rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <label class="font-black text-lg flex items-center gap-2">
+                <span class="legend-dot bg-blue-400"></span>もとにする<ruby>量<rt>りょう</rt></ruby>
+              </label>
+              <span class="text-2xl font-black text-blue-500"><span id="m1Val">1000</span> 円</span>
+            </div>
+            <input type="range" id="m1" min="100" max="2000" step="100" value="1000">
+          </div>
+
+          <div class="bg-[#FFEEF5] rounded-2xl p-5 mt-4">
+            <div class="flex items-center justify-between mb-2">
+              <label class="font-black text-lg flex items-center gap-2">
+                <span class="legend-dot bg-pink-400"></span>くらべる<ruby>量<rt>りょう</rt></ruby>
+              </label>
+              <span class="text-2xl font-black text-pink-500"><span id="c1Val">300</span> 円</span>
+            </div>
+            <input type="range" id="c1" min="0" max="2000" step="50" value="300">
+          </div>
+
+          <div class="mt-5 text-sm text-gray-600 leading-relaxed">
+            👉 スライダーをうごかして、<b>もとにする量</b>と <b>くらべる量</b> をいろいろ <ruby>変<rt>か</rt></ruby>えてみよう！
+          </div>
+        </div>
+
+        <!-- RIGHT: visual -->
+        <div class="bg-[#F8FBFF] rounded-2xl p-5">
+          <h3 class="font-black mb-3">バーでくらべる</h3>
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between text-sm font-bold text-blue-500 mb-1">
+                <span>もとにする量</span><span id="m1Bar">1000 円</span>
+              </div>
+              <div class="barbg"><div id="m1Fill" class="barfg" style="background:linear-gradient(90deg,#9FD9FF,#4FC3F7); width:100%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-bold text-pink-500 mb-1">
+                <span>くらべる量</span><span id="c1Bar">300 円</span>
+              </div>
+              <div class="barbg"><div id="c1Fill" class="barfg" style="background:linear-gradient(90deg,#FFB5D0,#FF6B9D); width:30%"></div></div>
+            </div>
+          </div>
+
+          <h3 class="font-black mt-6 mb-3">100マスでみる（もとにする量＝100マス）</h3>
+          <div id="grid100" class="grid100 mx-auto"></div>
+          <div class="text-center text-sm text-gray-500 mt-2">オレンジのマスが「くらべる量」だよ</div>
+        </div>
+      </div>
+
+      <!-- RESULT BIG -->
+      <div class="mt-6 grid grid-cols-3 gap-3 text-center">
+        <div class="bg-[#FFF4E6] rounded-2xl p-5">
+          <div class="text-xs font-bold text-gray-500">小数のわりあい</div>
+          <div class="nums text-4xl font-black text-orange-500 mt-1"><span id="rDec">0.3</span></div>
+          <div class="text-xs text-gray-400">くらべる量 ÷ もとにする量</div>
+        </div>
+        <div class="bg-[#FFEEF5] rounded-2xl p-5">
+          <div class="text-xs font-bold text-gray-500"><ruby>百分率<rt>ひゃくぶんりつ</rt></ruby>（％）</div>
+          <div class="nums text-4xl font-black text-pink-500 mt-1"><span id="rPct">30</span> ％</div>
+          <div class="text-xs text-gray-400">小数を 100<ruby>倍<rt>ばい</rt></ruby></div>
+        </div>
+        <div class="bg-[#E8F5E9] rounded-2xl p-5">
+          <div class="text-xs font-bold text-gray-500"><ruby>歩合<rt>ぶあい</rt></ruby></div>
+          <div class="nums text-4xl font-black text-green-600 mt-1"><span id="rBu">3割</span></div>
+          <div class="text-xs text-gray-400"><ruby>割<rt>わり</rt></ruby>・<ruby>分<rt>ぶ</rt></ruby>・<ruby>厘<rt>りん</rt></ruby></div>
+        </div>
+      </div>
+
+      <details class="hint mt-5 bg-[#FFFAEC] rounded-2xl p-4">
+        <summary>💡 もっとくわしく（タップ）</summary>
+        <div class="mt-3 text-sm leading-relaxed text-gray-700">
+          <p>わりあい <b>＝ くらべる量 ÷ もとにする量</b></p>
+          <p>たとえば、お<ruby>金<rt>かね</rt></ruby> 1000円のうち 300円つかったら……</p>
+          <p>300 ÷ 1000 = <b>0.3</b>　→ パーセントで <b>30％</b>　→ 歩合で <b>3割</b></p>
+          <p class="mt-2">どれも同じことを、ちがう書きかたで表しているだけ！</p>
+        </div>
+      </details>
+    </div>
+
+    <!-- MINI QUIZ -->
+    <div class="card p-6 md:p-8 mt-6">
+      <h3 class="text-xl font-black mb-3">🎮 ためしてみよう（ミニクイズ）</h3>
+      <div id="q1text" class="text-lg mb-3"></div>
+      <div class="flex flex-wrap items-center gap-3">
+        <input type="number" id="q1ans" class="answer-input" placeholder="?">
+        <span class="text-2xl font-black">％</span>
+        <button id="q1check" class="btn btn-primary">こたえあわせ</button>
+        <button id="q1next" class="btn btn-ghost">べつの<ruby>問題<rt>もんだい</rt></ruby></button>
+      </div>
+      <div id="q1result" class="mt-3 text-lg font-black"></div>
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- TAB 2: ％・歩合へんかん                         -->
+  <!-- ============================================== -->
+  <section id="tab2" class="tab-pane hidden">
+    <div class="card p-6 md:p-8">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="text-3xl">💯</div>
+        <div>
+          <h2 class="text-2xl font-black">パーセントと<ruby>歩合<rt>ぶあい</rt></ruby>のへんかん</h2>
+          <p class="text-gray-600 mt-1">同じ「わりあい」でも、いろいろな書きかたがあるよ。スライダーを動かしてみよう！</p>
+        </div>
+      </div>
+
+      <div class="bg-[#FFF4E6] rounded-2xl p-6">
+        <div class="text-center mb-3 font-bold text-gray-600">わりあいを<ruby>変<rt>か</rt></ruby>えてみよう</div>
+        <input type="range" id="conv" min="0" max="200" step="1" value="35">
+        <div class="grid grid-cols-3 gap-3 mt-5 text-center">
+          <div class="bg-white rounded-2xl p-4">
+            <div class="text-xs font-bold text-gray-500">小数</div>
+            <div class="nums text-3xl font-black text-blue-500"><span id="convDec">0.35</span></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4">
+            <div class="text-xs font-bold text-gray-500">パーセント</div>
+            <div class="nums text-3xl font-black text-pink-500"><span id="convPct">35</span>％</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4">
+            <div class="text-xs font-bold text-gray-500">歩合</div>
+            <div class="nums text-3xl font-black text-green-600"><span id="convBu">3割5分</span></div>
+          </div>
+        </div>
+
+        <!-- visual fill bar 100% -->
+        <div class="mt-5">
+          <div class="text-sm font-bold text-gray-500 mb-1">100％を <b>10</b> マスで表すと</div>
+          <div id="conv10" class="grid grid-cols-10 gap-1"></div>
+        </div>
+      </div>
+
+      <div class="bg-[#F1F8E9] rounded-2xl p-5 mt-5">
+        <div class="font-black text-green-700 mb-2">📏 おぼえておこう（へんかんの<ruby>表<rt>ひょう</rt></ruby>）</div>
+        <table class="w-full text-center text-sm md:text-base font-bold">
+          <thead class="text-gray-500">
+            <tr><th class="py-2">小数</th><th>％</th><th>歩合</th><th>つかうとき</th></tr>
+          </thead>
+          <tbody>
+            <tr class="border-t"><td class="py-2">1</td><td>100％</td><td>10割</td><td>ぜんぶ</td></tr>
+            <tr class="border-t"><td class="py-2">0.5</td><td>50％</td><td>5割</td><td>はんぶん</td></tr>
+            <tr class="border-t"><td class="py-2">0.25</td><td>25％</td><td>2割5分</td><td>4分の1</td></tr>
+            <tr class="border-t"><td class="py-2">0.1</td><td>10％</td><td>1割</td><td>10分の1</td></tr>
+            <tr class="border-t"><td class="py-2">0.01</td><td>1％</td><td>1分</td><td>100分の1</td></tr>
+            <tr class="border-t"><td class="py-2">0.001</td><td>0.1％</td><td>1<ruby>厘<rt>りん</rt></ruby></td><td>1000分の1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="card p-6 md:p-8 mt-6">
+      <h3 class="text-xl font-black mb-3">🎮 へんかんクイズ</h3>
+      <div id="q2text" class="text-lg mb-3"></div>
+      <div class="flex flex-wrap items-center gap-3">
+        <input type="text" id="q2ans" class="answer-input" placeholder="?" style="width:160px">
+        <button id="q2check" class="btn btn-primary">こたえあわせ</button>
+        <button id="q2next" class="btn btn-ghost">べつの<ruby>問題<rt>もんだい</rt></ruby></button>
+      </div>
+      <div id="q2result" class="mt-3 text-lg font-black"></div>
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- TAB 3: 文章題（3用法）                          -->
+  <!-- ============================================== -->
+  <section id="tab3" class="tab-pane hidden">
+    <div class="card p-6 md:p-8">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="text-3xl">📝</div>
+        <div>
+          <h2 class="text-2xl font-black"><ruby>文章題<rt>ぶんしょうだい</rt></ruby>に<ruby>挑戦<rt>ちょうせん</rt></ruby>！</h2>
+          <p class="text-gray-600 mt-1">わりあいの<ruby>文章題<rt>ぶんしょうだい</rt></ruby>には <b>3つのパターン</b> があるよ。ボタンでえらんでね。</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button data-yo="1" class="yo-btn btn btn-blue">①わりあいを<ruby>求<rt>もと</rt></ruby>める</button>
+        <button data-yo="2" class="yo-btn btn btn-ghost">②くらべる量を<ruby>求<rt>もと</rt></ruby>める</button>
+        <button data-yo="3" class="yo-btn btn btn-ghost">③もとにする量を<ruby>求<rt>もと</rt></ruby>める</button>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <!-- LEFT: 問題 -->
+        <div class="md:col-span-2">
+          <div id="q3box" class="bg-[#FFFAEC] rounded-2xl p-5 min-h-[180px]">
+            <div class="text-xs font-bold text-gray-500 mb-1">もんだい</div>
+            <div id="q3text" class="text-lg leading-relaxed font-bold"></div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <input type="text" id="q3ans" class="answer-input" placeholder="?" style="width:160px">
+            <span id="q3unit" class="text-xl font-black"></span>
+            <button id="q3check" class="btn btn-primary">こたえあわせ</button>
+            <button id="q3next" class="btn btn-ghost">べつの<ruby>問題<rt>もんだい</rt></ruby></button>
+          </div>
+
+          <div id="q3result" class="mt-3 text-lg font-black"></div>
+          <div id="q3explain" class="mt-3 hidden bg-[#E8F5E9] rounded-2xl p-4 text-sm leading-relaxed"></div>
+        </div>
+
+        <!-- RIGHT: 三角ヒント -->
+        <div class="bg-[#F8FBFF] rounded-2xl p-5">
+          <h3 class="font-black text-center mb-2">💡 ヒント</h3>
+          <p class="text-xs text-center text-gray-500 mb-3">「く・も・わ」の三角</p>
+
+          <div class="triangle-formula mx-auto" id="triBox">
+            <svg viewBox="0 0 220 200">
+              <polygon points="110,15 25,180 195,180"
+                fill="#FFFFFF" stroke="#FF8A4C" stroke-width="4" stroke-linejoin="round"/>
+              <line x1="40" y1="120" x2="180" y2="120" stroke="#FF8A4C" stroke-width="3"/>
+              <line x1="110" y1="120" x2="110" y2="180" stroke="#FF8A4C" stroke-width="3"/>
+            </svg>
+            <div class="tri-label" style="top:30px;left:0;width:100%;justify-content:center;color:#FF6B9D">く</div>
+            <div class="tri-label" style="top:130px;left:0;width:50%;justify-content:center;color:#4FC3F7">も</div>
+            <div class="tri-label" style="top:130px;left:50%;width:50%;justify-content:center;color:#66BB6A">わ</div>
+          </div>
+
+          <div class="mt-3 text-xs text-center text-gray-600 leading-relaxed">
+            <div><b style="color:#FF6B9D">く</b>＝くらべる量</div>
+            <div><b style="color:#4FC3F7">も</b>＝もとにする量</div>
+            <div><b style="color:#66BB6A">わ</b>＝わりあい</div>
+          </div>
+
+          <div class="mt-4 space-y-2 text-sm font-bold">
+            <div class="bg-white rounded-xl p-3 text-center">わ ＝ <span style="color:#FF6B9D">く</span> ÷ <span style="color:#4FC3F7">も</span></div>
+            <div class="bg-white rounded-xl p-3 text-center"><span style="color:#FF6B9D">く</span> ＝ <span style="color:#4FC3F7">も</span> × <span style="color:#66BB6A">わ</span></div>
+            <div class="bg-white rounded-xl p-3 text-center"><span style="color:#4FC3F7">も</span> ＝ <span style="color:#FF6B9D">く</span> ÷ <span style="color:#66BB6A">わ</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- TAB 4: グラフ                                   -->
+  <!-- ============================================== -->
+  <section id="tab4" class="tab-pane hidden">
+    <div class="card p-6 md:p-8">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="text-3xl">📊</div>
+        <div>
+          <h2 class="text-2xl font-black">グラフで<ruby>見<rt>み</rt></ruby>てみよう</h2>
+          <p class="text-gray-600 mt-1"><ruby>帯<rt>おび</rt></ruby>グラフと<ruby>円<rt>えん</rt></ruby>グラフは、ぜんたい（100％）を100マスや360°でわけてしめすよ。</p>
+        </div>
+      </div>
+
+      <div class="bg-[#FFF4E6] rounded-2xl p-5">
+        <div class="font-black mb-3">じぶんでデータを入れてみよう（<ruby>好<rt>す</rt></ruby>きな<ruby>果物<rt>くだもの</rt></ruby>アンケート）</div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3" id="dataInputs"></div>
+        <div class="mt-3 text-sm text-gray-500">ぜんいんで <span id="totalPeople" class="font-black text-orange-500">0</span> 人</div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 mt-5">
+        <div class="bg-white rounded-2xl p-5 border-2 border-[#F1F4F8]">
+          <h3 class="font-black mb-3">帯グラフ</h3>
+          <div id="bandGraph" class="w-full h-12 rounded-lg overflow-hidden flex bg-gray-100"></div>
+          <div class="mt-2 flex justify-between text-xs text-gray-400 font-mono">
+            <span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span><span>70</span><span>80</span><span>90</span><span>100</span>
+          </div>
+          <div id="bandLegend" class="mt-4 flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border-2 border-[#F1F4F8]">
+          <h3 class="font-black mb-3">円グラフ</h3>
+          <canvas id="pieCanvas" width="280" height="280" class="mx-auto block"></canvas>
+          <div id="pieLegend" class="mt-4 flex flex-wrap gap-2 justify-center"></div>
+        </div>
+      </div>
+
+      <!-- READING QUIZ -->
+      <div class="bg-[#F8FBFF] rounded-2xl p-5 mt-6">
+        <h3 class="font-black mb-3">🎮 グラフの<ruby>読<rt>よ</rt></ruby>みとりクイズ</h3>
+        <div id="q4text" class="text-base mb-3"></div>
+        <div class="flex flex-wrap items-center gap-3">
+          <input type="number" id="q4ans" class="answer-input" placeholder="?">
+          <span class="text-xl font-black">％</span>
+          <button id="q4check" class="btn btn-primary">こたえあわせ</button>
+          <button id="q4next" class="btn btn-ghost">べつの<ruby>問題<rt>もんだい</rt></ruby></button>
+        </div>
+        <div id="q4result" class="mt-3 text-lg font-black"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="text-center text-xs text-gray-400 mt-10 mb-6">
+    🍰 割合まるわかりアプリ｜小学5年生 算数｜<ruby>北田<rt>きただ</rt></ruby>とものや
+  </footer>
+</main>
+
+<script>
+/* ========== 共通 ========== */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+let stars = parseInt(localStorage.getItem('wariai_stars') || '0', 10);
+$('#starCount').textContent = stars;
+function addStar(n=1) {
+  stars += n;
+  $('#starCount').textContent = stars;
+  localStorage.setItem('wariai_stars', stars);
+  const el = $('#starCount');
+  el.classList.remove('star','earn'); void el.offsetWidth;
+  el.classList.add('star','earn');
+}
+
+function toast(msg, bad=false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('bad', bad);
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+/* ふりがな / 大きく / 全画面 */
+$('#toggleFurigana').onclick = (e) => {
+  document.body.classList.toggle('no-furigana');
+  e.target.textContent = document.body.classList.contains('no-furigana') ? 'ふりがな OFF' : 'ふりがな ON';
+};
+$('#toggleBig').onclick = (e) => {
+  document.body.classList.toggle('bigmode');
+  e.target.textContent = document.body.classList.contains('bigmode') ? '元のサイズ' : '大きく';
+};
+$('#toggleFull').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+};
+
+/* タブ */
+$$('.tab-btn').forEach(b => {
+  b.onclick = () => {
+    $$('.tab-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    $$('.tab-pane').forEach(p => p.classList.add('hidden'));
+    $('#tab' + b.dataset.tab).classList.remove('hidden');
+  };
+});
+
+/* ========================================== */
+/* TAB 1: わりあいって何？                     */
+/* ========================================== */
+const m1 = $('#m1'), c1 = $('#c1');
+
+function updateTab1() {
+  const m = parseInt(m1.value, 10);
+  const c = parseInt(c1.value, 10);
+  $('#m1Val').textContent = m;
+  $('#c1Val').textContent = c;
+  $('#m1Bar').textContent = m + ' 円';
+  $('#c1Bar').textContent = c + ' 円';
+
+  // バー幅は同じスケール (max=2000)
+  const scale = 2000;
+  $('#m1Fill').style.width = (m / scale * 100) + '%';
+  $('#c1Fill').style.width = (c / scale * 100) + '%';
+
+  // わりあい計算
+  const ratio = m === 0 ? 0 : c / m;
+  const pct = ratio * 100;
+  $('#rDec').textContent = (Math.round(ratio * 1000) / 1000).toString();
+  $('#rPct').textContent = (Math.round(pct * 10) / 10).toString();
+  $('#rBu').textContent = toBuai(ratio);
+
+  // 100マス
+  drawGrid100(ratio);
+}
+
+function drawGrid100(ratio) {
+  const grid = $('#grid100');
+  if (grid.children.length === 0) {
+    for (let i = 0; i < 100; i++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      grid.appendChild(d);
+    }
+  }
+  // 切り捨て (5年生はまずシンプルに)
+  let lit = Math.min(100, Math.round(ratio * 100));
+  if (ratio > 0 && lit === 0) lit = 1;
+  Array.from(grid.children).forEach((c, i) => {
+    c.classList.toggle('on', i < lit);
+  });
+}
+
+function toBuai(ratio) {
+  // 0.327 → "3割2分7厘"
+  if (ratio === 0) return '0';
+  // 整数倍は単純表現
+  if (ratio >= 1 && Math.round(ratio*1000)%1000===0) return ratio + '倍 (' + (ratio*10) + '割)';
+  const r = Math.round(ratio * 1000);
+  const wari = Math.floor(r / 100);
+  const bu   = Math.floor((r % 100) / 10);
+  const rin  = r % 10;
+  let s = '';
+  if (wari) s += wari + '割';
+  if (bu)   s += bu + '分';
+  if (rin)  s += rin + '厘';
+  if (!s) s = '0';
+  if (ratio >= 1) s = (Math.floor(ratio*10)/10) + '倍';
+  return s;
+}
+
+m1.oninput = c1.oninput = updateTab1;
+updateTab1();
+
+/* Tab1 ミニクイズ */
+const q1Bank = [
+  { m: 200, c: 50,  ask: 'りんごが 200 こあって、そのうち 50 こ <ruby>食<rt>た</rt></ruby>べた。<br>食べた数は ぜんぶの <b>何％</b>？' },
+  { m: 50,  c: 10,  ask: 'クラス 50 人のうち、メガネをかけている人は 10 人。<br>これは ぜんたいの <b>何％</b>？' },
+  { m: 800, c: 200, ask: '800 円のうち、200 円つかった。<br>つかった<ruby>金額<rt>きんがく</rt></ruby>は ぜんたいの <b>何％</b>？' },
+  { m: 25,  c: 5,   ask: '25 ページの本を 5 ページ読んだ。<br>読んだのは ぜんたいの <b>何％</b>？' },
+  { m: 40,  c: 12,  ask: 'シール 40 まいのうち 12 まいは キラキラ。<br>キラキラは ぜんたいの <b>何％</b>？' },
+  { m: 500, c: 75,  ask: '500 mL のジュースを 75 mL のんだ。<br>のんだ<ruby>量<rt>りょう</rt></ruby>は ぜんたいの <b>何％</b>？' },
+];
+let q1 = null;
+function newQ1() {
+  q1 = q1Bank[Math.floor(Math.random() * q1Bank.length)];
+  $('#q1text').innerHTML = q1.ask;
+  $('#q1ans').value = '';
+  $('#q1result').textContent = '';
+}
+$('#q1check').onclick = () => {
+  const a = parseFloat($('#q1ans').value);
+  if (isNaN(a)) { toast('数字を入れてね', true); return; }
+  const correct = q1.c / q1.m * 100;
+  const r = $('#q1result');
+  if (Math.abs(a - correct) < 0.5) {
+    r.innerHTML = '🎉 せいかい！ ' + q1.c + ' ÷ ' + q1.m + ' × 100 = <b>' + correct + '％</b>';
+    r.style.color = '#2E7D32';
+    addStar(); toast('せいかい！ ⭐ +1');
+  } else {
+    r.innerHTML = '😅 おしい！ こたえは <b>' + correct + '％</b>　（' + q1.c + ' ÷ ' + q1.m + ' × 100）';
+    r.style.color = '#C62828';
+    $('#q1ans').classList.add('shake');
+    setTimeout(() => $('#q1ans').classList.remove('shake'), 400);
+  }
+};
+$('#q1next').onclick = newQ1;
+newQ1();
+
+/* ========================================== */
+/* TAB 2: ％・歩合へんかん                     */
+/* ========================================== */
+const conv = $('#conv');
+function updateTab2() {
+  const pct = parseInt(conv.value, 10);
+  const dec = pct / 100;
+  $('#convDec').textContent = (Math.round(dec * 1000) / 1000).toString();
+  $('#convPct').textContent = pct;
+  $('#convBu').textContent = toBuai(dec);
+
+  const grid = $('#conv10');
+  if (grid.children.length === 0) {
+    for (let i = 0; i < 10; i++) {
+      const d = document.createElement('div');
+      d.className = 'h-8 rounded';
+      d.style.background = '#EEF2F7';
+      grid.appendChild(d);
+    }
+  }
+  const lit = Math.min(10, Math.round(pct / 10));
+  Array.from(grid.children).forEach((c, i) => {
+    c.style.background = i < lit ? 'linear-gradient(135deg,#FF8A4C,#FF6B9D)' : '#EEF2F7';
+  });
+}
+conv.oninput = updateTab2;
+updateTab2();
+
+/* Tab2 へんかんクイズ */
+const q2Bank = [
+  { ask: '<b>0.4</b> を ％ で<ruby>表<rt>あらわ</rt></ruby>すと？', a: '40', unit: '％' },
+  { ask: '<b>75％</b> を 小数で<ruby>表<rt>あらわ</rt></ruby>すと？', a: '0.75', unit: '' },
+  { ask: '<b>3割</b> を ％ で<ruby>表<rt>あらわ</rt></ruby>すと？', a: '30', unit: '％' },
+  { ask: '<b>0.08</b> を ％ で<ruby>表<rt>あらわ</rt></ruby>すと？', a: '8', unit: '％' },
+  { ask: '<b>120％</b> を 小数で<ruby>表<rt>あらわ</rt></ruby>すと？', a: '1.2', unit: '' },
+  { ask: '<b>2割5分</b> を ％ で<ruby>表<rt>あらわ</rt></ruby>すと？', a: '25', unit: '％' },
+  { ask: '<b>0.5</b> を ％ で<ruby>表<rt>あらわ</rt></ruby>すと？', a: '50', unit: '％' },
+  { ask: '<b>1割</b> を 小数で<ruby>表<rt>あらわ</rt></ruby>すと？', a: '0.1', unit: '' },
+];
+let q2 = null;
+function newQ2() {
+  q2 = q2Bank[Math.floor(Math.random() * q2Bank.length)];
+  $('#q2text').innerHTML = q2.ask;
+  $('#q2ans').value = '';
+  $('#q2result').textContent = '';
+}
+$('#q2check').onclick = () => {
+  const raw = $('#q2ans').value.trim().replace(/％|%/g, '');
+  if (raw === '') { toast('こたえを入れてね', true); return; }
+  const a = parseFloat(raw);
+  const correct = parseFloat(q2.a);
+  const r = $('#q2result');
+  if (!isNaN(a) && Math.abs(a - correct) < 0.001) {
+    r.innerHTML = '🎉 せいかい！ こたえは <b>' + q2.a + q2.unit + '</b>';
+    r.style.color = '#2E7D32';
+    addStar(); toast('せいかい！ ⭐ +1');
+  } else {
+    r.innerHTML = '😅 おしい！ こたえは <b>' + q2.a + q2.unit + '</b>';
+    r.style.color = '#C62828';
+    $('#q2ans').classList.add('shake');
+    setTimeout(() => $('#q2ans').classList.remove('shake'), 400);
+  }
+};
+$('#q2next').onclick = newQ2;
+newQ2();
+
+/* ========================================== */
+/* TAB 3: 文章題（3用法）                      */
+/* ========================================== */
+const q3Bank = {
+  1: [ // わりあいを求める
+    { txt: 'クラス 40 人のうち、サッカーがすきな人は 16 人。<br>サッカーずきは ぜんたいの 何％？', a: 40, unit: '％', exp: 'わ＝く÷も　→　16 ÷ 40 ＝ 0.4　→　<b>40％</b>' },
+    { txt: '500 円のおこづかいから、150 円つかった。<br>つかったのは ぜんたいの 何％？', a: 30, unit: '％', exp: 'わ＝く÷も　→　150 ÷ 500 ＝ 0.3　→　<b>30％</b>' },
+    { txt: '200 mL の<ruby>牛乳<rt>ぎゅうにゅう</rt></ruby>のうち、50 mL のんだ。<br>のんだのは ぜんたいの 何％？', a: 25, unit: '％', exp: '50 ÷ 200 ＝ 0.25　→　<b>25％</b>' },
+    { txt: '<ruby>定員<rt>ていいん</rt></ruby> 80 人のバスに、20 人のっている。<br>ぜんたいの 何％ がのっている？', a: 25, unit: '％', exp: '20 ÷ 80 ＝ 0.25　→　<b>25％</b>' },
+    { txt: '60 ページの本のうち、45 ページ読みおえた。<br>ぜんたいの 何％ 読みおえた？', a: 75, unit: '％', exp: '45 ÷ 60 ＝ 0.75　→　<b>75％</b>' },
+  ],
+  2: [ // くらべる量を求める
+    { txt: '800 円の本を <b>20％ びき</b> で買う。<br>ねびきは 何円？', a: 160, unit: '円', exp: 'く＝も×わ　→　800 × 0.2 ＝ <b>160 円</b>' },
+    { txt: '500 円の <b>30％</b> は 何円？', a: 150, unit: '円', exp: '500 × 0.3 ＝ <b>150 円</b>' },
+    { txt: 'クラス 40 人の <b>60％</b> がスポーツがすき。<br>スポーツずきは 何人？', a: 24, unit: '人', exp: '40 × 0.6 ＝ <b>24 人</b>' },
+    { txt: '300 mL の<ruby>水<rt>みず</rt></ruby>のうち、<b>15％</b> をのんだ。<br>のんだのは 何 mL？', a: 45, unit: 'mL', exp: '300 × 0.15 ＝ <b>45 mL</b>' },
+    { txt: '1200 円のうち、<b>25％</b> をちょきんする。<br>ちょきんは 何円？', a: 300, unit: '円', exp: '1200 × 0.25 ＝ <b>300 円</b>' },
+  ],
+  3: [ // もとにする量を求める
+    { txt: 'ある<ruby>数<rt>かず</rt></ruby>の <b>20％</b> が 60。<br>もとの数は いくつ？', a: 300, unit: '', exp: 'も＝く÷わ　→　60 ÷ 0.2 ＝ <b>300</b>' },
+    { txt: 'クラスの <b>40％</b> が 男子で、男子は 16 人。<br>クラスは ぜんぶで 何人？', a: 40, unit: '人', exp: '16 ÷ 0.4 ＝ <b>40 人</b>' },
+    { txt: 'ある<ruby>液体<rt>えきたい</rt></ruby>の <b>25％</b> が 75 mL。<br>ぜんぶで 何 mL？', a: 300, unit: 'mL', exp: '75 ÷ 0.25 ＝ <b>300 mL</b>' },
+    { txt: '<ruby>定価<rt>ていか</rt></ruby>の <b>80％</b> が 1600 円。<br>定価は いくら？', a: 2000, unit: '円', exp: '1600 ÷ 0.8 ＝ <b>2000 円</b>' },
+    { txt: '本の <b>30％</b> を読んで、45 ページ読んだ。<br>本は ぜんぶで 何ページ？', a: 150, unit: 'ページ', exp: '45 ÷ 0.3 ＝ <b>150 ページ</b>' },
+  ],
+};
+
+let q3yo = 1, q3 = null;
+function setYo(yo) {
+  q3yo = yo;
+  $$('.yo-btn').forEach(b => {
+    if (parseInt(b.dataset.yo,10) === yo) { b.classList.add('btn-blue'); b.classList.remove('btn-ghost'); }
+    else { b.classList.remove('btn-blue'); b.classList.add('btn-ghost'); }
+  });
+  newQ3();
+}
+$$('.yo-btn').forEach(b => b.onclick = () => setYo(parseInt(b.dataset.yo,10)));
+
+function newQ3() {
+  const bank = q3Bank[q3yo];
+  q3 = bank[Math.floor(Math.random() * bank.length)];
+  $('#q3text').innerHTML = q3.txt;
+  $('#q3unit').textContent = q3.unit;
+  $('#q3ans').value = '';
+  $('#q3result').textContent = '';
+  $('#q3explain').classList.add('hidden');
+}
+$('#q3check').onclick = () => {
+  const a = parseFloat($('#q3ans').value);
+  if (isNaN(a)) { toast('数字を入れてね', true); return; }
+  const r = $('#q3result');
+  if (Math.abs(a - q3.a) < 0.001) {
+    r.innerHTML = '🎉 せいかい！';
+    r.style.color = '#2E7D32';
+    addStar(); toast('せいかい！ ⭐ +1');
+  } else {
+    r.innerHTML = '😅 おしい！ こたえは <b>' + q3.a + q3.unit + '</b>';
+    r.style.color = '#C62828';
+    $('#q3ans').classList.add('shake');
+    setTimeout(() => $('#q3ans').classList.remove('shake'), 400);
+  }
+  const exp = $('#q3explain');
+  exp.classList.remove('hidden');
+  exp.innerHTML = '<b>かいせつ：</b> ' + q3.exp;
+};
+$('#q3next').onclick = newQ3;
+newQ3();
+
+/* ========================================== */
+/* TAB 4: グラフ                               */
+/* ========================================== */
+const items = [
+  { name: 'いちご', color: '#FF6B9D', val: 12 },
+  { name: 'りんご', color: '#FF8A4C', val: 8 },
+  { name: 'みかん', color: '#FFD54F', val: 6 },
+  { name: 'バナナ', color: '#FDD835', val: 4 },
+  { name: 'ぶどう', color: '#B39DDB', val: 10 },
+];
+
+function buildDataInputs() {
+  const wrap = $('#dataInputs');
+  wrap.innerHTML = '';
+  items.forEach((it, idx) => {
+    const box = document.createElement('div');
+    box.className = 'bg-white rounded-xl p-3 flex flex-col items-center gap-1';
+    box.innerHTML = `
+      <div style="background:${it.color}" class="w-full h-2 rounded"></div>
+      <div class="font-black mt-1">${it.name}</div>
+      <input type="number" min="0" max="50" value="${it.val}" data-idx="${idx}"
+        class="answer-input" style="width:80px;font-size:1.2rem;padding:6px 8px">
+      <div class="text-xs text-gray-400">人</div>
+    `;
+    wrap.appendChild(box);
+  });
+  wrap.querySelectorAll('input').forEach(inp => {
+    inp.oninput = () => {
+      const i = parseInt(inp.dataset.idx, 10);
+      items[i].val = Math.max(0, parseInt(inp.value, 10) || 0);
+      drawGraphs();
+      newQ4();
+    };
+  });
+}
+
+function drawGraphs() {
+  const total = items.reduce((s, x) => s + x.val, 0);
+  $('#totalPeople').textContent = total;
+
+  // 帯グラフ
+  const band = $('#bandGraph');
+  band.innerHTML = '';
+  items.forEach(it => {
+    if (it.val === 0) return;
+    const seg = document.createElement('div');
+    const w = total === 0 ? 0 : (it.val / total * 100);
+    seg.style.cssText = `width:${w}%; background:${it.color}; display:flex; align-items:center; justify-content:center; color:white; font-weight:900; font-size:0.9rem`;
+    seg.textContent = w >= 8 ? Math.round(w) + '％' : '';
+    band.appendChild(seg);
+  });
+
+  const legend = items.map(it => {
+    const w = total === 0 ? 0 : (it.val / total * 100);
+    return `<span class="legend-chip"><span class="legend-dot" style="background:${it.color}"></span>${it.name} ${Math.round(w)}％</span>`;
+  }).join('');
+  $('#bandLegend').innerHTML = legend;
+  $('#pieLegend').innerHTML = legend;
+
+  // 円グラフ
+  const cv = $('#pieCanvas');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width, cv.height);
+  const cx = cv.width/2, cy = cv.height/2, R = 120;
+  let start = -Math.PI/2;
+  if (total === 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI*2);
+    ctx.fillStyle = '#EEF2F7';
+    ctx.fill();
+    return;
+  }
+  items.forEach(it => {
+    if (it.val === 0) return;
+    const ang = (it.val / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, start, start + ang);
+    ctx.closePath();
+    ctx.fillStyle = it.color;
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // ラベル
+    const mid = start + ang/2;
+    const tx = cx + Math.cos(mid) * (R*0.65);
+    const ty = cy + Math.sin(mid) * (R*0.65);
+    const pct = Math.round(it.val/total*100);
+    if (pct >= 5) {
+      ctx.fillStyle = 'white';
+      ctx.font = '900 16px "M PLUS Rounded 1c", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pct + '％', tx, ty);
+    }
+    start += ang;
+  });
+
+  // 目盛り (10%ごとの線)
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI/2 + (i/10)*Math.PI*2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a)*R, cy + Math.sin(a)*R);
+    ctx.stroke();
+  }
+}
+
+let q4 = null;
+function newQ4() {
+  const total = items.reduce((s, x) => s + x.val, 0);
+  if (total === 0) { $('#q4text').textContent = '（人数を入力してね）'; q4 = null; return; }
+  const pool = items.filter(it => it.val > 0);
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  const correct = Math.round(pick.val / total * 100);
+  q4 = { name: pick.name, correct };
+  $('#q4text').innerHTML = '<b>' + pick.name + '</b> がすきな人は、ぜんたいの 何％？（だいたいでOK！）';
+  $('#q4ans').value = '';
+  $('#q4result').textContent = '';
+}
+$('#q4check').onclick = () => {
+  if (!q4) return;
+  const a = parseFloat($('#q4ans').value);
+  if (isNaN(a)) { toast('数字を入れてね', true); return; }
+  const r = $('#q4result');
+  if (Math.abs(a - q4.correct) <= 3) {
+    r.innerHTML = '🎉 せいかい！ ' + q4.name + ' は <b>' + q4.correct + '％</b>';
+    r.style.color = '#2E7D32';
+    addStar(); toast('せいかい！ ⭐ +1');
+  } else {
+    r.innerHTML = '😅 おしい！ ' + q4.name + ' は <b>' + q4.correct + '％</b>';
+    r.style.color = '#C62828';
+    $('#q4ans').classList.add('shake');
+    setTimeout(() => $('#q4ans').classList.remove('shake'), 400);
+  }
+};
+$('#q4next').onclick = newQ4;
+
+buildDataInputs();
+drawGraphs();
+newQ4();
+
+</script>
+</body>
+</html>

@@ -347,7 +347,16 @@ const firebaseConfig = {
   appId: "1:467017651239:web:03fad53aa19127c16c2a02",
   measurementId: "G-VRL8BNXSN2"
 };
-const GEMINI_KEY = "AIzaSyDDAL02H4fPukvqOvcenjCRq7qpccqB-Zk";
+// Gemini APIキーはファイルに書かない（2026-12-08）。初回のAI要約で貼り付け、このブラウザにだけ保存する
+const GEMINI_KEY_STORE = 'kael_gemini_api_key';
+function getGeminiKey() {
+  let k = localStorage.getItem(GEMINI_KEY_STORE) || '';
+  if (!k) {
+    k = (window.prompt('Gemini APIキーを貼り付けてください（このブラウザにだけ保存されます）') || '').trim();
+    if (k) localStorage.setItem(GEMINI_KEY_STORE, k);
+  }
+  return k;
+}
 const GEMINI_MODEL = "gemini-2.5-flash";
 
 const app = initializeApp(firebaseConfig);
@@ -643,7 +652,9 @@ ${responses.map((r, i) => `${i+1}. ${r}`).join('\n')}
 この場でファシリが次に投げると良い問いを1つ提案。なぜそれが良いかも1行で。`;
 
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_KEY}`, {
+    const GEMINI_KEY = getGeminiKey();
+    if (!GEMINI_KEY) throw new Error('Gemini APIキーが入力されていません');
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -653,6 +664,8 @@ ${responses.map((r, i) => `${i+1}. ${r}`).join('\n')}
     });
     if (!res.ok) {
       const errText = await res.text();
+      // キーが無効なら保存を消して、次回また入力してもらう
+      if ([400, 401, 403].includes(res.status) && /API key|API_KEY/i.test(errText)) localStorage.removeItem(GEMINI_KEY_STORE);
       throw new Error(`HTTP ${res.status}: ${errText.slice(0, 300)}`);
     }
     const data = await res.json();
